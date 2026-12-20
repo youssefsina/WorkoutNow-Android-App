@@ -1,0 +1,49 @@
+// Strength progress: estimated one-rep max and personal records.
+// Epley (1985): 1RM ≈ w × (1 + reps / 30). Estimates are most reliable at 10 reps or fewer
+// (LeSuer et al., J Strength Cond Res 1997), so heavier sets are preferred.
+
+import type { LoggedSession } from "./types";
+
+export function e1rm(weightKg: number, reps: number): number {
+  if (weightKg <= 0 || reps <= 0) return 0;
+  if (reps === 1) return weightKg;
+  return weightKg * (1 + Math.min(reps, 12) / 30);
+}
+
+export interface Best {
+  id: string;
+  name: string;
+  e1rm: number;
+  weightKg: number;
+  reps: number;
+  date: string;
+}
+
+/** Best estimated 1RM per exercise across sessions. */
+export function bests(sessions: LoggedSession[]): Map<string, Best> {
+  const out = new Map<string, Best>();
+  for (const s of sessions) {
+    if (s.kind !== "strength") continue;
+    for (const ex of s.exercises) {
+      for (const set of ex.sets) {
+        const v = e1rm(set.weightKg, set.reps);
+        if (!v) continue;
+        const cur = out.get(ex.id);
+        if (!cur || v > cur.e1rm) out.set(ex.id, { id: ex.id, name: ex.name, e1rm: v, weightKg: set.weightKg, reps: set.reps, date: s.completedAt });
+      }
+    }
+  }
+  return out;
+}
+
+/** Exercises in `session` that beat every earlier session. */
+export function newRecords(session: LoggedSession, history: LoggedSession[]): Best[] {
+  const before = bests(history.filter((h) => h.id !== session.id && new Date(h.completedAt) < new Date(session.completedAt)));
+  const now = bests([session]);
+  const out: Best[] = [];
+  now.forEach((b, id) => {
+    const prev = before.get(id);
+    if (prev && b.e1rm > prev.e1rm + 0.01) out.push(b);
+  });
+  return out;
+}

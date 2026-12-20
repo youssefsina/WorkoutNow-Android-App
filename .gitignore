@@ -39,3 +39,25 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# env (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# test & build output
+coverage/
+*.apk
+*.aab
+*.ipa
+
+# local databases
+*.db
+*.db-wal
+*.db-shm
+
+# editors and tools
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.claude/settings.local.json
