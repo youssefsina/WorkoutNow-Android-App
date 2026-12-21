@@ -13,13 +13,29 @@ export function ExerciseImage({ id, size, live = false, rounded = 16, testID }: 
   const [frame, setFrame] = useState<0 | 1>(0);
   // Keyed by id, so a recycled component showing another exercise starts fresh.
   const [failedId, setFailedId] = useState<string | null>(null);
+  const [readyId, setReadyId] = useState<string | null>(null);
   const failed = failedId === id;
+  const animate = live && !failed && readyId === id;
+
+  // Alternate the frames only once both are in the image cache. Swapping the source of a photo
+  // that is still downloading restarts the download, so on Android an uncached photo never
+  // finished loading and the box stayed blank.
+  useEffect(() => {
+    if (!live) return;
+    let current = true;
+    Promise.all([Image.prefetch(imageUrl(id, 0)), Image.prefetch(imageUrl(id, 1))])
+      .then(() => current && setReadyId(id))
+      .catch(() => {}); // offline: keep the first frame (or the placeholder)
+    return () => {
+      current = false;
+    };
+  }, [id, live]);
 
   useEffect(() => {
-    if (!live || failed) return;
+    if (!animate) return;
     const t = setInterval(() => setFrame((f) => (f ? 0 : 1)), 1200);
     return () => clearInterval(t);
-  }, [live, failed]);
+  }, [animate]);
 
   const box = size === "fill" ? { width: "100%" as const, aspectRatio: 4 / 3 } : { width: size, height: size };
   return (
@@ -28,7 +44,7 @@ export function ExerciseImage({ id, size, live = false, rounded = 16, testID }: 
         <Icon name="dumbbell" size={size === "fill" ? 40 : Math.max(18, size * 0.32)} color={theme.faint} />
       ) : (
         <Image
-          source={{ uri: imageUrl(id, frame) }}
+          source={{ uri: imageUrl(id, animate ? frame : 0) }}
           onError={() => setFailedId(id)}
           resizeMode="cover"
           accessibilityIgnoresInvertColors

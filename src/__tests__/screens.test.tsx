@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { resetDatabaseForTests } from "@/db";
 import { CardioScreen } from "@/features/cardio/CardioScreen";
 import { LogScreen } from "@/features/log/LogScreen";
@@ -36,6 +37,11 @@ describe("placeholder screens", () => {
     expect(screen.getByText("Langue")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("lang-ar"));
     await waitFor(() => expect(screen.getByText("اللغة")).toBeTruthy());
+    // Arabic aligns right through the layout direction. An explicit textAlign "right" would be
+    // read as "end" inside the right-to-left layout and put the text on the left on Android.
+    const style = StyleSheet.flatten(screen.getByText("اللغة").props.style);
+    expect(style.writingDirection).toBe("rtl");
+    expect(style.textAlign).toBeUndefined();
   });
 
   it("boot error offers a retry", async () => {

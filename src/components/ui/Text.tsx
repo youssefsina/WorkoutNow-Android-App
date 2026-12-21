@@ -18,6 +18,11 @@ const VARIANTS: Record<Variant, string> = {
 /**
  * App text. In Arabic, letter-spacing and uppercase are dropped (they break Arabic shaping) and
  * text aligns to the right unless the caller centres it.
+ *
+ * The right alignment comes from the screen's `direction: "rtl"`, which makes the natural (start)
+ * alignment the right edge. `textAlign: "right"` must not be set here: inside a right-to-left
+ * layout React Native reads left/right as start/end, so "right" puts Arabic on the left
+ * (Android's TextLayoutManager maps it to ALIGN_OPPOSITE).
  */
 export function Text({ variant = "body", className = "", style, ...props }: TextProps & { variant?: Variant; className?: string }) {
   const rtl = useIsRTL();
@@ -28,7 +33,7 @@ export function Text({ variant = "body", className = "", style, ...props }: Text
     <RNText
       {...props}
       className={cls}
-      style={[rtl && !centred ? { textAlign: "right", writingDirection: "rtl" } : null, rtl ? { letterSpacing: 0 } : null, style]}
+      style={[rtl && !centred ? { writingDirection: "rtl" } : null, rtl ? { letterSpacing: 0 } : null, style]}
     />
   );
 }

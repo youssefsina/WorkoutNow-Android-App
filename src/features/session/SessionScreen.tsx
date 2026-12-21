@@ -2,7 +2,7 @@ import { useKeepAwake } from "expo-keep-awake";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useNow } from "@/hooks/useNow";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ExerciseImage } from "@/components/ExerciseImage";
 import { Icon } from "@/components/icons/Icon";
@@ -70,6 +70,9 @@ function SessionBody({ onFinish }: { onFinish: () => void }) {
   const scroll = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
+    // A focused input would otherwise keep its cursor while its row switches to the next
+    // exercise's data.
+    Keyboard.dismiss();
     scroll.current?.scrollTo({ y: 0, animated: true });
   }, [index]);
 
@@ -211,7 +214,8 @@ function ExerciseCard({ ae, index, total }: { ae: ActiveExercise; index: number;
 
       <View className="gap-1.5">
         <View className="flex-row items-center gap-2 px-1">
-          <Text variant="eyebrow" className="w-8 text-center text-faint">
+          {/* Wide enough for "SÉRIE" and "المجموعة": Android breaks a single word that doesn't fit mid-word. */}
+          <Text variant="eyebrow" className="w-11 text-center text-faint" numberOfLines={1}>
             {t("session.set")}
           </Text>
           <Text variant="eyebrow" className="flex-1 text-faint">
@@ -229,7 +233,7 @@ function ExerciseCard({ ae, index, total }: { ae: ActiveExercise; index: number;
           const prev = previous?.[j];
           return (
             <View key={j} className={`flex-row items-center gap-2 rounded-2xl px-1 py-1 ${s.done ? "bg-accent/10" : ""}`} testID={`set-${j}`}>
-              <Text variant="label" className="w-8 text-center text-muted">
+              <Text variant="label" className="w-11 text-center text-muted">
                 {num(j + 1)}
               </Text>
               <Text variant="small" className="flex-1 text-faint" numberOfLines={1} style={{ writingDirection: "ltr" }} testID={`previous-${j}`}>
@@ -263,6 +267,9 @@ function ExerciseCard({ ae, index, total }: { ae: ActiveExercise; index: number;
               />
               <Pressable
                 onPress={() => {
+                  // Put the keyboard away so the rest timer is visible, and drop focus so
+                  // Android doesn't reopen the keyboard when the app is resumed.
+                  Keyboard.dismiss();
                   if (toggleDone(index, j)) feedback.setDone();
                 }}
                 accessibilityRole="checkbox"

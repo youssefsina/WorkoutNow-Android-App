@@ -45,16 +45,25 @@ export function createSession(input: { id: string; title: string; goal: Goal; wo
 const mapExercise = (s: ActiveSession, e: number, fn: (ae: ActiveExercise) => ActiveExercise): ActiveSession =>
   s.exercises[e] ? { ...s, exercises: s.exercises.map((ae, i) => (i === e ? fn(ae) : ae)) } : s;
 
-/** Typing a weight pre-fills the same weight into later sets that are still empty. */
+/**
+ * Typing a weight pre-fills it into later unfinished sets that are still empty or still hold the
+ * value they copied from this set. Input arrives one keystroke at a time ("1", "12", "12.5"), so
+ * matching only empty sets would leave them stuck at "1". A weight typed into a later set directly
+ * differs from this one and is never overwritten.
+ */
 export function updateSet(s: ActiveSession, e: number, j: number, patch: Partial<ActiveSet>): ActiveSession {
-  return mapExercise(s, e, (ae) => ({
-    ...ae,
-    sets: ae.sets.map((x, k) => {
-      if (k === j) return { ...x, ...patch };
-      if (k > j && patch.weight !== undefined && !x.weight && !x.done) return { ...x, weight: patch.weight };
-      return x;
-    }),
-  }));
+  return mapExercise(s, e, (ae) => {
+    const before = ae.sets[j]?.weight ?? "";
+    const follows = (x: ActiveSet) => !x.done && (!x.weight || x.weight === before);
+    return {
+      ...ae,
+      sets: ae.sets.map((x, k) => {
+        if (k === j) return { ...x, ...patch };
+        if (k > j && patch.weight !== undefined && follows(x)) return { ...x, weight: patch.weight };
+        return x;
+      }),
+    };
+  });
 }
 
 /** Top of the prescribed range, e.g. "8–12" → "12", "30–45 s" → "45". */

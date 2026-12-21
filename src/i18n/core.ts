@@ -1,5 +1,6 @@
 // Translation lookup, plurals and interpolation. Framework-free so lib code can use it too.
 
+import { pluralCategory } from "./plural";
 import { INTL, type Locale } from "./config";
 
 export type Plural = { zero?: string; one?: string; two?: string; few?: string; many?: string; other: string };
@@ -24,7 +25,6 @@ function lookup(dict: Dict, key: string): string | Plural | undefined {
 
 export function makeT(locale: Locale, dict: Dict, fallback: Dict): TFunction {
   const nf = new Intl.NumberFormat(INTL[locale], { maximumFractionDigits: 1 });
-  const pr = new Intl.PluralRules(INTL[locale]);
   return (key, vars) => {
     let entry = lookup(dict, key) ?? lookup(fallback, key);
     if (entry === undefined) {
@@ -33,8 +33,8 @@ export function makeT(locale: Locale, dict: Dict, fallback: Dict): TFunction {
     }
     if (isPlural(entry)) {
       const n = Number(vars?.count ?? 0);
-      // Arabic uses "zero" for 0; other languages fall through to "other"/"one".
-      const cat = n === 0 && entry.zero ? "zero" : (pr.select(n) as keyof Plural);
+      // An explicit "zero" form wins for 0 in any language (e.g. "No sets yet").
+      const cat: keyof Plural = n === 0 && entry.zero ? "zero" : pluralCategory(locale, n);
       entry = entry[cat] ?? entry.other;
     }
     const text = entry as string;

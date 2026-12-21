@@ -57,6 +57,18 @@ describe("active session model", () => {
     expect(s.exercises[0].sets.map((x) => x.weight)).toEqual(["20", "20", "25"]);
   });
 
+  it("pre-fill follows keystroke-by-keystroke typing, but never overwrites a weight typed into a later set", () => {
+    let s = start();
+    for (const v of ["1", "12", "12.", "12.5"]) s = W.updateSet(s, 0, 0, { weight: v });
+    expect(s.exercises[0].sets.map((x) => x.weight)).toEqual(["12.5", "12.5", "12.5"]);
+    s = W.updateSet(s, 0, 2, { weight: "15" }); // own value on the last set
+    for (const v of ["1", "14"]) s = W.updateSet(s, 0, 0, { weight: v }); // retype the first set
+    expect(s.exercises[0].sets.map((x) => x.weight)).toEqual(["14", "14", "15"]);
+    s = W.toggleDone(s, 0, 1).session; // a completed set is left alone too
+    s = W.updateSet(s, 0, 0, { weight: "20" });
+    expect(s.exercises[0].sets.map((x) => x.weight)).toEqual(["20", "14", "15"]);
+  });
+
   it("ticking a set without reps uses the top of the rep range; undo keeps what was typed", () => {
     let r = W.toggleDone(start(), 0, 0);
     expect(r.done).toBe(true);

@@ -8,6 +8,7 @@
     "expo-audio": "~58.0.12",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
+    "expo-font": "~58.0.12",
     "expo-keep-awake": "~58.0.4",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.1.1",
@@ -15,6 +16,7 @@
     "expo-splash-screen": "~58.0.15",
     "expo-sqlite": "~58.0.19",
     "expo-status-bar": "~58.0.6",
+    "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "nativewind": "^4.2.7",
     "react": "19.3.0",
@@ -46,6 +48,7 @@
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
+    "android:native": "expo run:android",
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "eslint . --max-warnings=0",
@@ -54,6 +57,7 @@
     "test:ci": "jest --ci --coverage=false",
     "doctor": "expo-doctor",
     "bundle:android": "expo export --platform android --output-dir dist/android",
+    "build:apk": "bash scripts/build-apk.sh",
     "data:manifest": "node scripts/dataset-manifest.js",
     "verify": "npm run typecheck && npm run lint && npm test -- --ci && npm run data:manifest -- --check"
   },
