@@ -12,7 +12,7 @@
   <img alt="Expo SDK 58" src="https://img.shields.io/badge/Expo_SDK-58-0A0A0B?style=flat-square" />
   <img alt="React Native 0.88" src="https://img.shields.io/badge/React_Native-0.88-0A0A0B?style=flat-square" />
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-0A0A0B?style=flat-square" />
-  <img alt="Tests 68 passing" src="https://img.shields.io/badge/tests-68_passing-d6fb4b?style=flat-square" />
+  <img alt="Tests 104 passing" src="https://img.shields.io/badge/tests-104_passing-d6fb4b?style=flat-square" />
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-d6fb4b?style=flat-square" />
 </p>
 
@@ -20,10 +20,11 @@
 
 This repository is the mobile sibling of the [WorkoutNow web app](https://github.com/youssefsina/WorkoutNow). It shares the web app's workout logic, its 654-exercise library and its English, French and Arabic translations, and stores everything on the device in SQLite, so the app works fully offline.
 
-**Status: Phase 1, the foundation.** The data layer, offline storage, sync architecture, theme and navigation are in place. The five tabs are minimal placeholders; the real screens come in later phases (see [Roadmap](#roadmap)).
+**Status: Phase 2, train and log a workout.** The Train tab is the full three-step flow, and a workout can be run, tracked set by set and saved, all offline. Cardio, Splits, Log and Me are still minimal placeholders; they come in later phases (see [Roadmap](#roadmap)).
 
 ## Contents
 
+- [Features](#features)
 - [Quick start on your Android phone](#quick-start-on-your-android-phone)
 - [Scripts](#scripts)
 - [Tech stack](#tech-stack)
@@ -40,6 +41,37 @@ This repository is the mobile sibling of the [WorkoutNow web app](https://github
 - [Testing and verification](#testing-and-verification)
 - [Roadmap](#roadmap)
 - [License and credits](#license-and-credits)
+
+## Features
+
+### Train in three steps
+
+1. **Equipment.** Presets (No equipment, Home gym, Full gym) or individual pieces, each with a photo and how many exercises it unlocks.
+2. **Muscles.** Tap muscles on an interactive front and back body map, use quick picks (Push, Pull, Legs, Upper, Lower, Full body…) or the grouped list. Muscles with no exercise for your equipment are dimmed and can't be picked, so a workout can always be built.
+3. **Workout.** Generated on the device from the 654-exercise library for a goal (Strength, Muscle or Endurance) and 3–12 exercises, with sets, reps, rest and reps in reserve for that goal.
+
+Then customise it:
+- shuffle the whole workout;
+- swap any exercise for another that trains the same muscle with your equipment;
+- remove exercises;
+- open any exercise for its animated photos, translated step-by-step instructions, muscles, level and prescription, browse alternatives and use one in its place, or save it as a favourite.
+
+Your selections and the workout are saved as you go, so closing the app doesn't lose them. Android's back button steps back through the flow.
+
+### Workout player
+
+- Exercise by exercise, with a strip to jump anywhere and previous/next buttons. When every set of an exercise is done it moves to the next unfinished one.
+- A row per set: weight and reps inputs, with what you lifted last time ("Previous") shown beside them and used as placeholders. A weight you type fills the empty sets below it. Ticking a set without reps logs the top of the prescribed range. Sets can be added and removed.
+- Kilograms or pounds (remembered; always stored as kilograms).
+- Running totals: sets done of planned, and volume (weight × reps).
+- An automatic rest timer starts when a set is ticked, with the prescribed rest. It has −15 s, +15 s and Skip, beeps for the last three seconds and at the end, and vibrates where the phone supports it. The beeps mix with your music instead of pausing it.
+- The screen stays on during a workout.
+- Finish shows the duration, sets and volume, then saves the session to SQLite (queued for future sync) and lists any personal records. You can also keep going or discard it.
+- **Nothing is lost if the app is closed or killed mid-workout.** The workout, every typed value and the rest timer are saved to SQLite (immediately on each ticked set, within half a second while typing, and whenever the app goes to the background), and restored on the next launch with a "Workout in progress" card on the Train tab.
+
+### Languages
+
+The new screens are fully translated into English, French and Arabic, including exercise names and instructions. In Arabic the layout is mirrored, except the body map, which keeps anatomical left and right.
 
 ## Quick start on your Android phone
 
@@ -84,6 +116,8 @@ The first launch shows the splash screen while the database is created and the e
 | State | Zustand 5 |
 | Storage | `expo-sqlite` (WAL mode, exclusive transactions) |
 | Secrets | `expo-secure-store`, for future auth sessions |
+| Graphics | `react-native-svg` (body map, icons, progress rings) |
+| Audio and screen | `expo-audio` (rest-timer beeps), `expo-keep-awake`, React Native `Vibration` |
 | Tests | Jest 30 with `jest-expo` and React Native Testing Library 14 |
 
 There are no custom native modules and no Rust. Every native dependency is part of the Expo SDK and available in Expo Go.
@@ -97,6 +131,12 @@ There are no custom native modules and no Rust. Every native dependency is part 
 - Data: `expo-sqlite`, `expo-secure-store`, `expo-crypto` (UUIDs).
 - UI: `nativewind`, `tailwindcss`, `react-native-reanimated`, `react-native-worklets`.
 - State: `zustand`.
+- Phase 2 additions, each the smallest option that does the job and each included in Expo Go:
+  - `react-native-svg`: the body map, the icon set and the progress rings are vector graphics, and React Native has no built-in SVG.
+  - `expo-audio`, plus its required peer `expo-asset`, which loads the two bundled beep files: rest-timer sounds. Recording is switched off in its config plugin and the Android `RECORD_AUDIO` permission is blocked, so the app asks for no microphone access.
+  - `expo-keep-awake`: stops the screen from locking during a workout.
+
+  Icons are not a dependency: the 20 icons used are Lucide's SVG paths (ISC licence), copied into `src/components/icons/data.ts`. Vibration uses React Native's built-in API (the `VIBRATE` permission is declared for Android).
 
 **Development:**
 - Tests: `jest`, `jest-expo`, `@testing-library/react-native`, `test-renderer`.
@@ -109,21 +149,30 @@ The Supabase SDK is deliberately not installed yet: nothing in Phase 1 talks to 
 
 ```
 src/
-├── app/                 Expo Router routes (thin): _layout.tsx (boot + native tabs), one file per tab
-├── features/            One folder per product area; each owns its screens and, later, its components
-│   ├── train/  cardio/  splits/  log/  me/
-├── components/          Shared UI: ui/ (Screen, Text, Card, Pill, Stat), BootError, PlaceholderHeader
+├── app/                 Expo Router routes (thin)
+│   ├── _layout.tsx      Boot, splash, root stack, toast host; saves state when the app is backgrounded
+│   ├── (tabs)/          Native tabs: index (Train), cardio, splits, log, me
+│   ├── session.tsx      Workout player (full-screen modal)
+│   └── exercise/[id].tsx  Exercise detail (modal)
+├── features/            One folder per product area; each owns its screens and components
+│   ├── train/           TrainScreen, EquipmentStep, MuscleStep, WorkoutStep, body/ (BodyMap, paths)
+│   ├── session/         SessionScreen, RestTimer, FinishSheet, feedback (sound + vibration)
+│   ├── exercise/        ExerciseScreen
+│   └── cardio/  splits/  log/  me/
+├── components/          Shared UI: ui/ (Screen, Text, Button, IconButton, Chip, Progress, Ring, Card…),
+│                        icons/, ExerciseImage, Toast, BootError, PlaceholderHeader
 ├── core/                Platform-independent workout logic ported from the web app
-│                        (generator, training, cardio, machines, splits, profile, progress, dates, types)
+│                        (generator, training, cardio, machines, splits, profile, progress, dates, types),
+│                        plus catalog (counts, workout titles) and workoutSession (the player's pure model)
 ├── data/                Bundled dataset: exercises.json, i18n/exercises.{fr,ar}.json, manifest.json
 ├── db/                  SQLite: driver interface, Expo driver, migrations, seeding, repositories/
 ├── sync/                Outbox-based sync engine, conflict resolution, transport contract
-├── stores/              Zustand stores (app lifecycle, training log)
+├── stores/              Zustand stores (app, log, train, session) and persist (debounced saves to SQLite)
 ├── i18n/                Translator, formatting, en/fr/ar dictionaries (shared with the web)
 ├── theme/               palette.json (single source of colours) and tokens.ts
 ├── config/              Public env config
 ├── lib/                 ids, clock, secureStorage
-├── hooks/               useT
+├── hooks/               useT, useLocale (locale, RTL, localised exercise text, numbers), useNow
 ├── test/                Node SQLite driver and test helpers
 └── __tests__/           Unit and integration tests
 ```
@@ -218,6 +267,10 @@ Zustand stores sit on top of the repositories:
 
 - `useAppStore`: boot status, error, language, exercise count.
 - `useLogStore`: sessions, favourites, weights and pending-sync count. Every action writes through a repository and then reloads the affected slice from SQLite, so the UI never drifts from what is stored.
+- `useTrainStore`: the three-step flow (step, equipment, muscles, goal, count, workout). Building, swapping and alternatives call the shared generator in `src/core`.
+- `useSessionStore`: the running workout, rest timer (stored as an end time, so it stays correct across restarts), unit and previous performance. Its edits are pure functions in `src/core/workoutSession.ts`. `finish()` saves through `useLogStore` and compares against history for personal records.
+
+The train and session state are saved to the `settings` table by `persistSlice` (`src/stores/persist.ts`): debounced while typing, immediately after important actions, and flushed when the app goes to the background. They are validated when read back, so a damaged value resets that state instead of crashing the app.
 
 ### Theme
 
@@ -232,7 +285,7 @@ The icons, adaptive Android icon (including the monochrome layer for themed icon
 
 English, French and Arabic, using the same dictionaries as the web app plus a small `mobile` section. The language follows the device unless it is changed on the Me tab; the choice is saved in SQLite. Exercise names and instructions come from `exercise_translations`, falling back to English. Western digits are kept in Arabic.
 
-Phase 1 doesn't mirror the layout for Arabic yet. That needs `I18nManager` and an app reload, and is planned with the real screens.
+Arabic mirrors the layout without `I18nManager` or an app reload: each screen sets `direction: "rtl"`, the `Text` component right-aligns and drops letter-spacing and upper-casing (which Arabic doesn't use), and directional icons are flipped. Numbers typed in inputs stay left-to-right.
 
 ## Configuration
 
@@ -253,20 +306,23 @@ App identity is set in `app.json`:
 
 ## Testing and verification
 
-68 tests in 10 suites, all in Node with the network disabled. `jest.setup.ts` replaces `fetch` with a function that fails the test if anything tries to go online.
+104 tests in 13 suites, all in Node with the network disabled. `jest.setup.ts` replaces `fetch` with a function that fails the test if anything tries to go online.
 
 | Suite | Covers |
 | --- | --- |
 | `migrations` | Fresh schema, tables and indexes, idempotency, ordered partial upgrades, rollback of a failing migration, refusal of a newer schema |
 | `seed` | 654 exercises with fr/ar for every id and matching step counts; full seed; checksum skip; re-seed on change; rollback of a failed seed; logged sessions untouched |
-| `repositories` | Sessions (round-trip, cardio, paging, revisions, soft delete), favourites, weights (validation, one per day), settings, localised exercise search and counts |
+| `repositories` | Sessions (round-trip, cardio, paging, revisions, soft delete, last performance and history per exercise), favourites, weights (validation, one per day), settings, localised exercise search and counts |
 | `syncQueue` | Atomic outbox, rollback when queueing fails, coalescing, acknowledgements, in-flight writes, backoff |
 | `sync` | Conflict rules; push, offline and partial-failure handling; pull with cursor paging and merges in both directions; remote deletions |
 | `offline` | Cold start on a real database file: migrate, seed, write, "kill" the app, reopen with no re-seed and all data intact; workout generation with no network |
 | `core` | Ported logic: prescriptions, generator constraints and swaps, cardio zones and sessions, e1RM and bests, targets and BMI, splits, i18n coverage and locale choice |
 | `platform` | Env gating, UUIDs and day ids, chunked SecureStore storage |
 | `stores` | Boot to ready, boot failure, language persistence, write-through log actions |
-| `screens` | The five placeholder screens render; language switching; boot error retry |
+| `screens` | Placeholder screens render; language switching; boot error retry |
+| `workoutSession` | Catalog counts match the generator; workout titles; the player model: set pre-fill, target reps, add/remove sets, navigation, volume, finishing in kg and lb, validation |
+| `phase2Stores` | Train store (errors, generation, goal and count rebuilds, swap, alternatives, replace, reorder, remove); session store (rest timer, auto-advance, finish to SQLite and the sync queue with records, pounds, discard); **an unfinished workout and the Train flow restored after the app is killed** (real database file); damaged saved state ignored |
+| `phase2Screens` | The whole Train flow by taps, in English and Arabic; resume and replace prompts; exercise detail in French with instructions, favourite and swapping in an alternative; unknown exercise; the player: previous values, inputs, pre-fill, ticking, volume, rest timer, sets, navigation, units, finish with records, empty and discard; rest countdown beeps and the end signal, and no beep for a rest that ended in the background |
 
 ### Phase 1 results (20 Dec 2026)
 
@@ -279,6 +335,17 @@ App identity is set in `app.json`:
 | `npm run bundle:android` | Pass: 1,600 modules, 6.1 MB Hermes bytecode (about 2 MB is the bundled exercise data); NativeWind styles and dataset confirmed in the bundle |
 | `npm run data:manifest -- --check` | Pass |
 
+### Phase 2 results (21 Dec 2026)
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Pass, 0 errors (strict) |
+| `npm run lint` | Pass, 0 errors, 0 warnings |
+| `npm test` | Pass, 104 of 104 tests in 13 suites |
+| `npx expo-doctor` | Pass, 20 of 20 checks |
+| `npm run bundle:android` | Pass: 1,783 modules, 6.5 MB Hermes bytecode; new screens, French and Arabic strings and both beep files confirmed in the export |
+| `npm run data:manifest -- --check` | Pass |
+
 ### Pending manual verification
 
 These need a physical device and were not run:
@@ -288,12 +355,21 @@ These need a physical device and were not run:
 - [ ] Persistence across force-quit and phone restart.
 - [ ] Launch on iOS in Expo Go: SF Symbols tab icons, and Liquid Glass on iOS 26.
 - [ ] Standalone build (`eas build`): adaptive and monochrome icons, splash screen, and an offline cold start without the Expo Go dev server.
+- [ ] Phase 2 on a phone:
+  - the whole Train flow by touch, including the body map;
+  - the Train action bar sits just above the tab bar on Android and iOS;
+  - the number keyboards and keyboard avoidance in the set table;
+  - rest beeps (with music playing, and with the ringer silenced on iOS, where they are muted by design) and vibration;
+  - the screen staying on;
+  - killing the app mid-workout and resuming;
+  - the Arabic layout;
+  - exercise photos, which are loaded online and then cached by the phone. Offline, a placeholder is shown for any photo not yet seen.
 
 ## Roadmap
 
-- **Phase 2:** the Train flow (equipment, muscles, generated workout, swaps) and the workout session player.
+- **Phase 2 (done):** the Train flow (equipment, muscles, generated workout, swaps, alternatives) and the workout player.
 - **Phase 3:** Cardio (zones, structured sessions, machine settings, runner), Splits, Log history and personal bests.
-- **Phase 4:** Me (goal, profile, targets, weight chart), PDF export, Arabic right-to-left layout, light theme, Inter fonts.
+- **Phase 4:** Me (goal, profile, targets, weight chart), PDF export, light theme, Inter fonts.
 - **Phase 5:** optional accounts and Supabase sync, built on the outbox and conflict model above, with a server changes feed.
 
 ## License and credits
@@ -301,5 +377,6 @@ These need a physical device and were not run:
 - **Code:** [MIT](LICENSE) © WorkoutNow contributors.
 - **Exercise data:** [free-exercise-db](https://github.com/yuhonas/free-exercise-db) by yuhonas, Unlicense (public domain). Curated by WorkoutNow.
 - **Translations:** written for WorkoutNow, MIT.
+- **Icons:** [Lucide](https://lucide.dev), ISC.
 
 See [NOTICE.md](NOTICE.md) for full attribution.

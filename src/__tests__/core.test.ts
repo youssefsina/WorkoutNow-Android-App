@@ -94,8 +94,10 @@ describe("i18n", () => {
   });
 
   it("has every mobile string in every language", () => {
+    // A plural entry ({ one, other, … }) is one key: Arabic legitimately has more forms than English.
+    const isPlural = (v: object) => typeof (v as { other?: unknown }).other === "string";
     const keys = (o: object, p = ""): string[] =>
-      Object.entries(o).flatMap(([k, v]) => (typeof v === "object" ? keys(v, `${p}${k}.`) : [`${p}${k}`]));
+      Object.entries(o).flatMap(([k, v]) => (typeof v === "object" && !isPlural(v) ? keys(v, `${p}${k}.`) : [`${p}${k}`]));
     const en = keys(DICTS.en.mobile).sort();
     expect(keys(DICTS.fr.mobile).sort()).toEqual(en);
     expect(keys(DICTS.ar.mobile).sort()).toEqual(en);

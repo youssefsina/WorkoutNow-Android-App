@@ -1,18 +1,46 @@
 import type { ReactNode } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, type ScrollViewProps } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-screens/experimental";
+import { useIsRTL } from "@/hooks/useLocale";
+import { theme } from "@/theme/tokens";
 
-/** Scrollable tab screen on the app background, below the status bar. */
-export function Screen({ children, testID }: { children: ReactNode; testID?: string }) {
-  const insets = useSafeAreaInsets();
+interface Props {
+  children: ReactNode;
+  testID?: string;
+  /** Rendered below the scroll area (action bars), always above the tab bar. */
+  footer?: ReactNode;
+  scrollProps?: ScrollViewProps;
+}
+
+/**
+ * Tab or modal screen on the app background. Lays out right-to-left in Arabic.
+ *
+ * Insets come from react-native-screens' SafeAreaView, which (unlike the window insets)
+ * includes the native tab bar on iOS and the system bars on Android. Tab screens set
+ * `disableAutomaticContentInsets` so the scroll view isn't inset twice.
+ */
+export function Screen({ children, testID, footer, scrollProps }: Props) {
+  const rtl = useIsRTL();
   return (
-    <View className="flex-1 bg-bg" testID={testID}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 24, paddingBottom: 32, paddingHorizontal: 20 }}>
-        <Animated.View entering={FadeInDown.duration(360)} className="gap-5">
+    <SafeAreaView
+      collapsable={false}
+      edges={{ top: true, bottom: true }}
+      insetType="all"
+      style={{ flex: 1, backgroundColor: theme.bg, direction: rtl ? "rtl" : "ltr" }}
+      testID={testID}
+    >
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentInsetAdjustmentBehavior="never"
+        contentContainerStyle={{ paddingTop: 20, paddingBottom: 32, paddingHorizontal: 20 }}
+        {...scrollProps}
+      >
+        <Animated.View entering={FadeInDown.duration(320)} style={{ gap: 20 }}>
           {children}
         </Animated.View>
       </ScrollView>
-    </View>
+      {footer}
+    </SafeAreaView>
   );
 }

@@ -1,0 +1,157 @@
+import { router } from "expo-router";
+import { useState } from "react";
+import { useNow } from "@/hooks/useNow";
+import { Alert, Modal, Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Icon } from "@/components/icons/Icon";
+import { Button } from "@/components/ui/Button";
+import { Ring } from "@/components/ui/Ring";
+import { Text } from "@/components/ui/Text";
+import { fmtWeight, sessionStats } from "@/core/workoutSession";
+import { useExerciseName, useIsRTL, useNum } from "@/hooks/useLocale";
+import { useT } from "@/hooks/useT";
+import { useSessionStore, type FinishResult } from "@/stores/session";
+import { theme } from "@/theme/tokens";
+
+/** Summary before saving, then the saved result with any personal records. */
+export function FinishSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
+  const num = useNum();
+  const rtl = useIsRTL();
+  const exName = useExerciseName();
+  const insets = useSafeAreaInsets();
+  const active = useSessionStore((s) => s.active);
+  const unit = useSessionStore((s) => s.unit);
+  const [saving, setSaving] = useState(false);
+  const [result, setResult] = useState<FinishResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const close = () => {
+    setError(null);
+    onClose();
+  };
+
+  const leave = () => {
+    setResult(null);
+    setError(null);
+    onClose();
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  };
+
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      setResult(await useSessionStore.getState().finish());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const discard = () =>
+    Alert.alert(t("mobile.session.discardTitle"), t("mobile.session.discardBody"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("session.discard"),
+        style: "destructive",
+        onPress: async () => {
+          await useSessionStore.getState().discard();
+          leave();
+        },
+      },
+    ]);
+
+  const now = useNow(15000);
+  const stats = active ? sessionStats(active) : null;
+  const minutes = active ? Math.max(1, Math.round((now - active.startedAt) / 60000)) : 0;
+  const pct = stats && stats.total ? stats.done / stats.total : 0;
+
+  return (
+    <Modal visible={open} transparent animationType="slide" onRequestClose={result ? leave : close} statusBarTranslucent>
+      <View className="flex-1 justify-end bg-black/60" style={{ direction: rtl ? "rtl" : "ltr" }}>
+        <Pressable className="flex-1" onPress={result ? undefined : close} accessibilityLabel={t("common.close")} />
+        <View className="rounded-t-[32px] border-t border-line bg-surface px-6 pt-3" style={{ paddingBottom: insets.bottom + 20 }} testID="finish-sheet">
+          <View className="mb-5 h-1 w-10 self-center rounded-full bg-raised" />
+
+          {result ? (
+            <View className="items-center gap-4" testID="finish-saved">
+              <View className="h-16 w-16 items-center justify-center rounded-full bg-accent">
+                <Icon name="check" size={30} strokeWidth={3} color={theme.onAccent} />
+              </View>
+              <Text variant="title" className="text-center">
+                {t("mobile.session.saved")}
+              </Text>
+              <Text variant="muted" className="text-center">
+                {t("mobile.session.savedSub")}
+              </Text>
+              {result.records.length ? (
+                <View className="w-full gap-2 rounded-3xl bg-raised p-4" testID="records">
+                  <View className="flex-row items-center gap-2">
+                    <Icon name="trophy" size={18} color={theme.accent} />
+                    <Text variant="label">{t("mobile.session.records")}</Text>
+                  </View>
+                  {result.records.map((r) => (
+                    <Text key={r.id} variant="body">
+                      {`${exName(r.id, r.name)}  `}
+                      <Text variant="label" style={{ writingDirection: "ltr" }}>{`${fmtWeight(r.weightKg, unit)} ${unit} × ${r.reps}`}</Text>
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
+              <Button label={t("mobile.session.done")} variant="accent" className="mt-2 w-full" onPress={leave} testID="finish-done" />
+            </View>
+          ) : active && stats ? (
+            <View className="items-center gap-5">
+              <Text variant="title" className="text-center">
+                {t("session.finishWorkout")}
+              </Text>
+              <Ring value={pct} size={128} stroke={8}>
+                <Text variant="title" style={{ writingDirection: "ltr" }}>{`${num(Math.round(pct * 100))}%`}</Text>
+                <Text variant="eyebrow" className="text-muted">
+                  {t("session.complete_")}
+                </Text>
+              </Ring>
+              <View className="w-full flex-row gap-2">
+                {[
+                  [t("session.minutes"), num(minutes)],
+                  [t("session.sets"), num(stats.done)],
+                  [unit, num(Math.round(stats.volume))],
+                ].map(([k, v]) => (
+                  <View key={k} className="flex-1 items-center rounded-2xl bg-raised py-3">
+                    <Text variant="heading" className="text-[20px]">
+                      {v}
+                    </Text>
+                    <Text variant="eyebrow" className="mt-0.5 text-muted">
+                      {k}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+              {stats.done === 0 ? (
+                <Text variant="muted" className="text-center">
+                  {t("session.noneDone")}
+                </Text>
+              ) : null}
+              {error ? (
+                <Text variant="small" className="text-center text-ember">
+                  {error}
+                </Text>
+              ) : null}
+              <View className="w-full gap-2">
+                <Button label={t("session.saveWorkout")} variant="accent" icon="check" size="lg" disabled={stats.done === 0} loading={saving} onPress={save} testID="save-workout" />
+                <View className="flex-row gap-2">
+                  <Button label={t("session.keepGoing")} variant="ghost" className="flex-1" onPress={close} testID="keep-going" />
+                  <Button label={t("session.discard")} variant="danger" className="flex-1" onPress={discard} testID="discard" />
+                </View>
+              </View>
+            </View>
+          ) : null}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+

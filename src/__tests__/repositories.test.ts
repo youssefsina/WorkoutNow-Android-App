@@ -160,3 +160,24 @@ describe("exercises", () => {
     expect(withBarbell.chest).toBeLessThan(counts.chest);
   });
 });
+
+describe("sessions › history queries", () => {
+  it("returns the latest logged sets per exercise, skipping deleted and set-less sessions", async () => {
+    const { repos } = await freshRepos();
+    await repos.sessions.save(sampleSession({ id: "old", completedAt: "2026-12-01T10:00:00.000Z" }));
+    await repos.sessions.save(
+      sampleSession({ id: "new", completedAt: "2026-12-10T10:00:00.000Z", exercises: [{ id: "Push_Up", name: "Push-Up", sets: [{ reps: 20, weightKg: 0 }] }] })
+    );
+    await repos.sessions.save(sampleSession({ id: "deleted", completedAt: "2026-12-15T10:00:00.000Z", exercises: [{ id: "Push_Up", name: "Push-Up", sets: [{ reps: 99, weightKg: 0 }] }] }));
+    await repos.sessions.remove("deleted");
+    await repos.sessions.save(sampleSession({ id: "empty", completedAt: "2026-12-16T10:00:00.000Z", exercises: [{ id: "Push_Up", name: "Push-Up", sets: [] }] }));
+
+    const prev = await repos.sessions.lastPerformance(["Push_Up", "Barbell_Bench_Press_-_Medium_Grip", "Never_Done"]);
+    expect(prev).toEqual({
+      Push_Up: [{ reps: 20, weightKg: 0 }],
+      "Barbell_Bench_Press_-_Medium_Grip": [{ reps: 8, weightKg: 60 }, { reps: 8, weightKg: 62.5 }],
+    });
+    expect(await repos.sessions.lastPerformance([])).toEqual({});
+    expect((await repos.sessions.historyFor(["Push_Up"])).map((s) => s.id)).toEqual(["empty", "new", "old"]);
+  });
+});
