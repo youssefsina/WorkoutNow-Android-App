@@ -11,7 +11,7 @@ export function LogScreen() {
   const sessions = useLogStore((s) => s.sessions.length);
   const pending = useLogStore((s) => s.pendingSync);
   return (
-    <Screen testID="screen-log">
+    <Screen tab testID="screen-log">
       <PlaceholderHeader eyebrow={t("nav.log")} title={t("log.title")} body={t("mobile.log.body")} />
       <View className="flex-row gap-3">
         <Stat value={fmtNumber(sessions)} label={t("mobile.log.sessions")} testID="log-sessions" />

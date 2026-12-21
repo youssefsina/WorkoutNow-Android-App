@@ -1,19 +1,23 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo } from "react";
-import { Alert, BackHandler, Pressable, View } from "react-native";
+import { Alert, BackHandler, Pressable, useWindowDimensions, View } from "react-native";
 import { Icon } from "@/components/icons/Icon";
-import { Button } from "@/components/ui/Button";
+import { Button, IconButton } from "@/components/ui/Button";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
 import { catalogCounts, exerciseCount, workoutTitle } from "@/core/catalog";
+import { EQUIPMENT, muscleLabel } from "@/core/muscles";
 import { estimateMinutes } from "@/core/training";
 import { useIsRTL } from "@/hooks/useLocale";
 import { useT } from "@/hooks/useT";
+import { fmtList } from "@/i18n";
 import { useSessionStore } from "@/stores/session";
 import { useTrainStore, type TrainStep } from "@/stores/train";
-import { theme } from "@/theme/tokens";
+import { useTheme } from "@/theme/ThemeProvider";
+import { shadows } from "@/theme/tokens";
 import { EquipmentStep } from "./EquipmentStep";
 import { MuscleStep } from "./MuscleStep";
+import { StepHeader } from "./StepHeader";
 import { WorkoutStep } from "./WorkoutStep";
 
 export function TrainScreen() {
@@ -43,9 +47,16 @@ export function TrainScreen() {
   ] as const;
 
   return (
-    <Screen testID="screen-train" footer={<TrainFooter />}>
+    <Screen tab page={step} testID="screen-train" footer={<TrainFooter />}>
       <ResumeCard />
-      <StepHeader step={step} onStep={setStep} title={titles[step][0]} sub={titles[step][1]} />
+      <View className="gap-6 pb-2 pt-2">
+        <Tagline />
+        <Steps />
+      </View>
+      <View className="gap-1.5">
+        <Text variant="display">{titles[step][0]}</Text>
+        <Text variant="lead">{titles[step][1]}</Text>
+      </View>
       {step === 0 ? <EquipmentStep counts={counts.byEquipment} /> : null}
       {step === 1 ? <MuscleStep counts={counts.byMuscle} /> : null}
       {step === 2 ? <WorkoutStep /> : null}
@@ -53,38 +64,27 @@ export function TrainScreen() {
   );
 }
 
-function StepHeader({ step, onStep, title, sub }: { step: TrainStep; onStep: (s: TrainStep) => void; title: string; sub: string }) {
+function Steps() {
   const t = useT();
-  const labels = [t("train.steps.equipment"), t("train.steps.muscles"), t("train.steps.workout")];
-  const canReach = (i: number) => {
-    const s = useTrainStore.getState();
-    if (i === 0) return true;
-    if (i === 1) return s.equipment.length > 0;
-    return s.equipment.length > 0 && s.muscles.length > 0 && s.workout.length > 0;
-  };
+  const { step, equipment, muscles, workout, setStep } = useTrainStore();
+  const summaries = [
+    fmtList(EQUIPMENT.filter((e) => equipment.includes(e.key)).map((e) => e.label)),
+    fmtList(muscles.map(muscleLabel)),
+    workout.length ? t("train.summary", { exercises: t("common.exercises", { count: workout.length }), minutes: estimateMinutes(workout) }) : "",
+  ];
+  const canReach = (i: number) => i === 0 || (equipment.length > 0 && (i === 1 || (muscles.length > 0 && workout.length > 0)));
+  return <StepHeader step={step} summaries={summaries} canReach={canReach} onStep={setStep} />;
+}
+
+function Tagline() {
+  const t = useT();
+  const theme = useTheme();
   return (
-    <View className="gap-3">
-      <View className="flex-row gap-2">
-        {labels.map((l, i) => (
-          <Pressable
-            key={l}
-            onPress={() => canReach(i) && onStep(i as TrainStep)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: i === step }}
-            accessibilityLabel={l}
-            testID={`step-${i}`}
-            className="flex-1 gap-1.5"
-          >
-            <View className={`h-1 rounded-full ${i <= step ? "bg-accent" : "bg-raised"}`} />
-            <Text variant="small" className={i === step ? "font-semibold text-fg" : ""} numberOfLines={1}>
-              {l}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      <Text variant="eyebrow">{t("mobile.flow.stepOf", { n: step + 1 })}</Text>
-      <Text variant="display">{title}</Text>
-      <Text variant="muted">{sub}</Text>
+    <View className="flex-row items-center gap-2 self-center rounded-full border border-line bg-surface/60 px-3.5 py-1.5">
+      <View className="h-1.5 w-1.5 rounded-full bg-accent" style={{ boxShadow: `0px 0px 8px 0px ${theme.accent}` }} />
+      <Text weight="500" variant="small">
+        {t("train.pill")}
+      </Text>
     </View>
   );
 }
@@ -99,20 +99,16 @@ function ResumeCard() {
       onPress={() => router.push("/session")}
       accessibilityRole="button"
       testID="resume-card"
-      className="flex-row items-center gap-3 rounded-3xl bg-accent p-4 active:opacity-90"
+      className="min-h-[48px] flex-row items-center gap-3 rounded-2xl bg-accent px-4 py-3 active:opacity-90"
     >
-      <View className="h-10 w-10 items-center justify-center rounded-full bg-on-accent">
-        <Icon name="play" size={16} color={theme.accent} fill={theme.accent} />
-      </View>
-      <View className="flex-1">
-        <Text variant="label" className="text-on-accent" numberOfLines={1}>
-          {t("train.inProgress", { title: active.title })}
-        </Text>
-        <Text variant="small" className="text-on-accent/70">
-          {t("train.resume")}
-        </Text>
-      </View>
-      <Icon name="chevronRight" size={20} color={theme.onAccent} flip={rtl} />
+      <View className="h-2.5 w-2.5 rounded-full bg-on-accent" />
+      <Text variant="label" className="flex-1 text-on-accent" numberOfLines={1}>
+        {t("train.inProgress", { title: active.title })}
+      </Text>
+      <Text weight="600" variant="label" className="text-on-accent">
+        {t("train.resume")}
+      </Text>
+      <Icon name="arrowRight" size={15} color="onAccent" flip={rtl} />
     </Pressable>
   );
 }
@@ -121,18 +117,20 @@ function TrainFooter() {
   const t = useT();
   const { step, equipment, muscles, workout, goal, title } = useTrainStore();
   const { setStep, build } = useTrainStore.getState();
+  const theme = useTheme();
+  const narrow = useWindowDimensions().width < 360; // leave room for the summary
 
   let summary = "";
   let action: { label: string; onPress: () => void; disabled: boolean; testID: string };
   if (step === 0) {
-    summary = equipment.length ? t("mobile.flow.matching", { count: exerciseCount(equipment) }) : t("mobile.flow.pickEquipment");
+    summary = equipment.length ? t("mobile.flow.matching", { count: exerciseCount(equipment) }) : t("train.bar.selectEquipment");
     action = { label: t("common.continue"), onPress: () => setStep(1), disabled: !equipment.length, testID: "next-muscles" };
   } else if (step === 1) {
-    summary = muscles.length ? t("train.bar.muscles", { count: muscles.length }) : t("mobile.flow.pickMuscles");
+    summary = muscles.length ? t("train.bar.muscles", { count: muscles.length }) : t("train.bar.selectMuscles");
     action = { label: t("train.bar.build"), onPress: () => build(), disabled: !muscles.length, testID: "build" };
   } else {
-    const minutes = estimateMinutes(workout);
-    summary = workout.length ? `${t("common.exercises", { count: workout.length })} · ${t("train.bar.minutes", { count: minutes })}` : "";
+    const sets = workout.reduce((n, e) => n + e.sets, 0);
+    summary = workout.length ? `${t("train.bar.minutes", { count: estimateMinutes(workout) })} · ${t("common.sets", { count: sets })}` : "";
     const start = async () => {
       const go = async () => {
         await useSessionStore.getState().start(title ?? workoutTitle(muscles), goal, workout);
@@ -149,11 +147,21 @@ function TrainFooter() {
   }
 
   return (
-    <View className="flex-row items-center gap-3 border-t border-line bg-bg px-5 py-3">
-      <Text variant="small" className="flex-1" numberOfLines={2} testID="footer-summary">
+    <View className="w-full max-w-[576px] flex-row items-center gap-1 self-center rounded-full border border-line p-1.5" style={{ backgroundColor: theme.surface, boxShadow: shadows(theme).lift }}>
+      <IconButton icon="arrowLeft" label={t("common.back")} tone="plain" size={44} iconSize={18} disabled={step === 0} onPress={() => setStep((step - 1) as TrainStep)} testID="step-back" />
+      <Text weight="400" variant="label" className="flex-1 text-muted" numberOfLines={2} testID="footer-summary">
         {summary}
       </Text>
-      <Button label={action.label} variant={step === 2 ? "accent" : "primary"} disabled={action.disabled} onPress={action.onPress} testID={action.testID} icon={step === 2 ? "play" : undefined} />
+      <Button
+        label={action.label}
+        variant={step === 2 ? "accent" : "primary"}
+        disabled={action.disabled}
+        onPress={action.onPress}
+        testID={action.testID}
+        size={narrow ? "sm" : "md"}
+        icon={step === 2 && !narrow ? "play" : undefined}
+        iconEnd={step === 2 || narrow ? undefined : "arrowRight"}
+      />
     </View>
   );
 }

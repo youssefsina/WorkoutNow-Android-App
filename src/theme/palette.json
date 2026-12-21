@@ -1,5 +1,5 @@
 {
-  "$comment": "Single source of colour tokens, from WorkoutNow web src/app/globals.css (.dark and :root). Read by tailwind.config.js and src/theme/tokens.ts.",
+  "$comment": "Single source of colour tokens, from WorkoutNow web src/app/globals.css (.dark and :root). Served to components by src/theme/ThemeProvider.tsx.",
   "dark": {
     "bg": "#0A0A0B",
     "surface": "#161618",
@@ -13,6 +13,7 @@
     "onInk": "#0C0C0D",
     "accent": "#D6FB4B",
     "onAccent": "#0C0E04",
+    "accentStrong": "#D6FB4B",
     "ember": "#FF6A3D",
     "glow": "#3460FF",
     "glow2": "#78AAFF",
@@ -20,7 +21,10 @@
     "z2": "#5BD6B0",
     "z3": "#D6FB4B",
     "z4": "#FFAA3D",
-    "z5": "#FF5A47"
+    "z5": "#FF5A47",
+    "scrim": "#000000",
+    "onPhoto": "#FFFFFF",
+    "logoTile": "#FFFFFF"
   },
   "light": {
     "bg": "#F4F4F1",
@@ -35,6 +39,7 @@
     "onInk": "#FAFAF8",
     "accent": "#C4F032",
     "onAccent": "#0C0E04",
+    "accentStrong": "#628000",
     "ember": "#F05630",
     "glow": "#5C80FF",
     "glow2": "#96C8FF",
@@ -42,6 +47,9 @@
     "z2": "#2EB892",
     "z3": "#AACD1E",
     "z4": "#F09628",
-    "z5": "#EC4840"
+    "z5": "#EC4840",
+    "scrim": "#000000",
+    "onPhoto": "#FFFFFF",
+    "logoTile": "#FFFFFF"
   }
 }

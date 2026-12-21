@@ -2,13 +2,13 @@ import { Pressable, View } from "react-native";
 import { Icon } from "@/components/icons/Icon";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Button";
+import { PairGrid } from "@/components/ui/PairGrid";
 import { Text } from "@/components/ui/Text";
 import { sameSet } from "@/core/catalog";
 import { MUSCLES, MUSCLE_PRESETS } from "@/core/muscles";
 import { useNum } from "@/hooks/useLocale";
 import { useT } from "@/hooks/useT";
 import { useTrainStore } from "@/stores/train";
-import { theme } from "@/theme/tokens";
 import { BodyMap } from "./body/BodyMap";
 
 const GROUPS = ["upper", "arms", "core", "lower"] as const;
@@ -38,16 +38,16 @@ export function MuscleStep({ counts }: { counts: Record<string, number> }) {
             const on = items.length > 0 && sameSet(muscles, items);
             return <Chip key={p.id} label={p.label} selected={on} onPress={() => items.length && setMuscles(on ? [] : items)} testID={`muscle-preset-${p.id}`} />;
           })}
-          {muscles.length > 0 ? <Chip label={t("common.clear")} onPress={() => setMuscles([])} /> : null}
+          {muscles.length > 0 ? <Chip bare label={t("common.clear")} onPress={() => setMuscles([])} /> : null}
         </View>
       </View>
 
       {GROUPS.map((g) => (
         <View key={g} className="gap-2">
-          <Text variant="eyebrow" className="text-muted">
+          <Text variant="eyebrow">
             {t(`muscleGroups.${g}`)}
           </Text>
-          <View className="flex-row flex-wrap" style={{ gap: 8 }}>
+          <PairGrid gap={6}>
             {MUSCLES.filter((m) => m.group === g).map((m) => {
               const on = muscles.includes(m.key);
               const n = counts[m.key] ?? 0;
@@ -60,22 +60,21 @@ export function MuscleStep({ counts }: { counts: Record<string, number> }) {
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: on, disabled: !ok && !on }}
                   testID={`muscle-${m.key}`}
-                  className={`flex-row items-center gap-2.5 rounded-2xl px-3 py-3 active:opacity-80 ${on ? "bg-accent" : "border border-line bg-surface"} ${!ok && !on ? "opacity-35" : ""}`}
-                  style={{ width: "48.5%" }}
+                  className={`flex-row items-center gap-2.5 rounded-2xl border px-3 py-2.5 active:opacity-80 ${on ? "border-accent bg-accent" : "border-line bg-surface"} ${!ok && !on ? "opacity-35" : ""}`}
                 >
-                  <View className={`h-[18px] w-[18px] items-center justify-center rounded-md ${on ? "bg-on-accent" : "border border-faint"}`}>
-                    {on ? <Icon name="check" size={12} strokeWidth={3} color={theme.accent} /> : null}
+                  <View className={`h-[18px] w-[18px] items-center justify-center rounded-md ${on ? "bg-on-accent" : "border border-line"}`}>
+                    {on ? <Icon name="check" size={12} strokeWidth={3} color="accent" /> : null}
                   </View>
-                  <Text variant="label" className="flex-1" numberOfLines={1} style={{ color: on ? theme.onAccent : theme.fg }}>
+                  <Text variant="label" className={`flex-1 ${on ? "text-on-accent" : "text-fg"}`} numberOfLines={1}>
                     {m.label}
                   </Text>
-                  <Text variant="small" style={{ color: on ? theme.onAccent : theme.faint }}>
+                  <Text variant="small" tabular className={on ? "text-on-accent/60" : "text-faint"}>
                     {num(n)}
                   </Text>
                 </Pressable>
               );
             })}
-          </View>
+          </PairGrid>
         </View>
       ))}
     </View>

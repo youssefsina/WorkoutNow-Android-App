@@ -1,13 +1,14 @@
 import { View } from "react-native";
 import { Text } from "./Text";
 
+/** A number over its label. */
 export function Stat({ value, label, testID }: { value: string; label: string; testID?: string }) {
   return (
-    <View className="flex-1 rounded-2xl bg-raised p-4">
-      <Text variant="title" testID={testID}>
+    <View className="flex-1 rounded-2xl border border-line bg-surface px-3 py-3">
+      <Text variant="stat" tabular testID={testID} numberOfLines={1}>
         {value}
       </Text>
-      <Text variant="muted" className="mt-1 text-[13px]">
+      <Text variant="eyebrow" className="mt-0.5" numberOfLines={1}>
         {label}
       </Text>
     </View>

@@ -21,7 +21,7 @@ export const useToast = create<ToastState>((set) => ({
 
 export const toast = (message: string) => useToast.getState().show(message);
 
-/** One short message at a time, above the tab bar. Mounted once in the root layout. */
+/** One short message at a time, at the top of the screen. Mounted once in the root layout. */
 export function ToastHost() {
   const { message, id, hide } = useToast();
   const insets = useSafeAreaInsets();
@@ -34,8 +34,8 @@ export function ToastHost() {
   return (
     <View pointerEvents="none" className="absolute inset-x-0 items-center px-6" style={{ top: insets.top + 12 }}>
       <Animated.View key={id} entering={FadeInUp.duration(200)} exiting={FadeOutDown.duration(200)} accessibilityLiveRegion="polite">
-        <View className="rounded-full bg-ink px-5 py-3">
-          <Text variant="label" className="text-center text-on-ink">
+        <View className="rounded-full bg-ink px-4 py-2.5">
+          <Text variant="label" className="text-center text-on-ink" style={{ fontSize: 13 }}>
             {message}
           </Text>
         </View>

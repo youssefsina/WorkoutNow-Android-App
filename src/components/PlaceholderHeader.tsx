@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { Pill } from "./ui/Pill";
+import { Tag } from "./ui/Button";
 import { Text } from "./ui/Text";
 import { useT } from "@/hooks/useT";
 
@@ -10,10 +10,10 @@ export function PlaceholderHeader({ eyebrow, title, body }: { eyebrow: string; t
     <View className="gap-3">
       <Text variant="eyebrow">{eyebrow}</Text>
       <Text variant="display">{title}</Text>
-      <Text variant="muted">{body}</Text>
+      <Text variant="lead">{body}</Text>
       <View className="flex-row gap-2">
-        <Pill label={t("mobile.comingNext")} />
-        <Pill label={t("mobile.offline")} tone="accent" />
+        <Tag label={t("mobile.comingNext")} />
+        <Tag label={t("mobile.offline")} tone="accent" />
       </View>
     </View>
   );

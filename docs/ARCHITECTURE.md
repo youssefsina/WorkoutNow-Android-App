@@ -24,8 +24,8 @@ How the app is built: data model, offline storage, the prepared sync design, sta
   - `expo-audio`, plus its required peer `expo-asset`, which loads the two bundled beep files: rest-timer sounds. Recording is switched off in its config plugin and the Android `RECORD_AUDIO` permission is blocked, so the app asks for no microphone access.
   - `expo-keep-awake`: stops the screen from locking during a workout.
 
-  Icons are not a dependency: the 20 icons used are Lucide's SVG paths (ISC licence), copied into `src/components/icons/data.ts`. Vibration uses React Native's built-in API (the `VIBRATE` permission is declared for Android).
-- Phase 3 additions: `expo-symbols`, which Expo Router's native tabs require to draw the Material tab icons on Android (without it the release build stops at launch), and its required peer `expo-font`, declared directly as Expo Doctor asks (it was already installed through `expo`). Both are included in Expo Go.
+  Icons are not a dependency: the icons used are Lucide's SVG paths (ISC licence), copied into `src/components/icons/data.ts`. Vibration uses React Native's built-in API (the `VIBRATE` permission is declared for Android).
+- `expo-font` loads the bundled typefaces (see [Typography](#typography)). `expo-symbols`, added in Phase 3 for the native tab icons, was removed in Phase 4 with the native tab bar. Phase 4 added no dependency.
 
 **Development:**
 - Tests: `jest`, `jest-expo`, `@testing-library/react-native`, `test-renderer`.
@@ -40,16 +40,17 @@ The Supabase SDK is deliberately not installed yet: nothing in Phase 1 talks to 
 src/
 ├── app/                 Expo Router routes (thin)
 │   ├── _layout.tsx      Boot, splash, root stack, toast host; saves state when the app is backgrounded
-│   ├── (tabs)/          Native tabs: index (Train), cardio, splits, log, me
+│   ├── (tabs)/          Tabs with the floating bar: index (Train), cardio, splits, log, me
 │   ├── session.tsx      Workout player (full-screen modal)
 │   └── exercise/[id].tsx  Exercise detail (modal)
 ├── features/            One folder per product area; each owns its screens and components
-│   ├── train/           TrainScreen, EquipmentStep, MuscleStep, WorkoutStep, body/ (BodyMap, paths)
+│   ├── train/           TrainScreen, StepHeader, EquipmentStep, MuscleStep, WorkoutStep, body/ (BodyMap, paths)
 │   ├── session/         SessionScreen, RestTimer, FinishSheet, feedback (sound + vibration)
 │   ├── exercise/        ExerciseScreen
 │   └── cardio/  splits/  log/  me/
 ├── components/          Shared UI: ui/ (Screen, Text, Button, IconButton, Chip, Progress, Ring, Card…),
-│                        icons/, ExerciseImage, Toast, BootError, PlaceholderHeader
+│                        shell/ (AppHeader, TabBar, Logo, metrics), icons/, LanguageOptions, ExerciseImage,
+│                        Toast, BootError, PlaceholderHeader
 ├── core/                Platform-independent workout logic ported from the web app
 │                        (generator, training, cardio, machines, splits, profile, progress, dates, types),
 │                        plus catalog (counts, workout titles) and workoutSession (the player's pure model)
@@ -58,10 +59,10 @@ src/
 ├── sync/                Outbox-based sync engine, conflict resolution, transport contract
 ├── stores/              Zustand stores (app, log, train, session) and persist (debounced saves to SQLite)
 ├── i18n/                Translator, formatting, en/fr/ar dictionaries (shared with the web)
-├── theme/               palette.json (single source of colours) and tokens.ts
+├── theme/               palette.json (single source of colours), tokens.ts, fonts.ts, ThemeProvider.tsx
 ├── config/              Public env config
 ├── lib/                 ids, clock, secureStorage
-├── hooks/               useT, useLocale (locale, RTL, localised exercise text, numbers), useNow
+├── hooks/               useT, useLocale (locale, RTL, localised exercise text, numbers), useNow, useKeyboardVisible
 ├── test/                Node SQLite driver and test helpers
 └── __tests__/           Unit and integration tests
 ```
@@ -163,18 +164,37 @@ The train and session state are saved to the `settings` table by `persistSlice` 
 
 ### Theme
 
-`src/theme/palette.json` is the single source of colours. It is the web app's dark graphite + volt palette, with the light palette included for later:
+`src/theme/palette.json` is the single source of colours. It is the web app's dark graphite + volt palette, with the light palette included for later. `ThemeProvider`, at the root, hands the current scheme to components in two ways:
 
-- `tailwind.config.js` turns it into NativeWind classes (`bg-surface`, `text-accent`, `bg-on-accent`…).
-- `src/theme/tokens.ts` exposes the same values, plus spacing, radii, type scale and motion, to native APIs such as the tab bar and status bar.
+- **Classes.** `tailwind.config.js` maps each token to a CSS variable (`bg-surface`, `text-accent`, `bg-on-accent/60`…), and the provider sets the variables.
+- **Values.** `useTheme()` returns the palette for SVG, shadows and native props. `Icon` and `Ring` take a token name (`color="onAccent"`) rather than a colour.
+
+`src/theme/tokens.ts` also holds the type scale, the shadows, the screen glow and the motion settings. Components contain no colour literals; the `designSystem` suite fails if one appears. **To add the light theme**, store the user's choice and pass it as `scheme` to `ThemeProvider`; until then the header's theme button says that the light theme is coming.
+
+The blue glow is two static gradients (React Native's `experimental_backgroundImage`). The web blurs what is behind its header and bars; the app uses solid surfaces instead, because live blur is expensive on Android.
+
+### Typography
+
+The web's four typefaces are in `assets/fonts` and are loaded from the app package before the splash screen goes away, so they need no connection and also work in Expo Go. If they could not be read, the app would open in the system font.
+
+| | English, French | Arabic |
+| --- | --- | --- |
+| Text | Inter 400, 500, 600 | IBM Plex Sans Arabic 400, 500, 600 |
+| Headings and large numbers | Inter Tight 600, 700 | Noto Kufi Arabic 600, 700 |
+
+Each weight is its own font file, so set a weight with the `weight` prop of `Text`, not with `fontWeight`. Arabic has its own line heights, no letter-spacing and no capitals. Text follows the system font size up to 1.4×.
+
+### Header and tab bar
+
+`Screen` with the `tab` prop shows `AppHeader` (logo, source code, language, theme) and leaves room for `TabBar` and for an optional floating action bar. The tab bar stays clear of the gesture handle or the three-button bar, hides while the keyboard is open and reverses its order in Arabic. Android back returns to Train from any other tab, then leaves the app.
 
 The icons, adaptive Android icon (including the monochrome layer for themed icons) and splash screen are generated from the web app's `public/logo.png`.
 
 ### Languages
 
-English, French and Arabic, using the same dictionaries as the web app plus a small `mobile` section. The language follows the device unless it is changed on the Me tab; the choice is saved in SQLite. Exercise names and instructions come from `exercise_translations`, falling back to English. Western digits are kept in Arabic.
+English, French and Arabic, using the same dictionaries as the web app plus a small `mobile` section. The language follows the device unless it is changed from the header or on the Me tab; the choice is saved in SQLite. Exercise names and instructions come from `exercise_translations`, falling back to English. Western digits are kept in Arabic.
 
-Arabic mirrors the layout without `I18nManager` or an app reload: each screen sets `direction: "rtl"`, the `Text` component right-aligns and drops letter-spacing and upper-casing (which Arabic doesn't use), and directional icons are flipped. Numbers typed in inputs stay left-to-right.
+Arabic mirrors the layout without `I18nManager` or an app reload: each screen sets `direction: "rtl"`, the `Text` component right-aligns and drops letter-spacing and upper-casing (which Arabic doesn't use), and icons that point along the reading direction (arrows and side chevrons) are flipped, but not others such as Play, Swap or the logo. The body map is never mirrored. Numbers typed in inputs stay left-to-right.
 
 ## Configuration
 
@@ -195,7 +215,7 @@ App identity is set in `app.json`:
 
 ## Testing and verification
 
-107 tests in 14 suites, all in Node with the network disabled. `jest.setup.ts` replaces `fetch` with a function that fails the test if anything tries to go online.
+117 tests in 15 suites, all in Node with the network disabled. `jest.setup.ts` replaces `fetch` with a function that fails the test if anything tries to go online.
 
 | Suite | Covers |
 | --- | --- |
@@ -212,6 +232,7 @@ App identity is set in `app.json`:
 | `hermes` | Plural rules match `Intl.PluralRules` for English, French and Arabic; the translations work with `Intl.PluralRules` and `Intl.ListFormat` removed, as on Android's Hermes engine |
 | `workoutSession` | Catalog counts match the generator; workout titles; the player model: set pre-fill (also while typing one keystroke at a time), target reps, add/remove sets, navigation, volume, finishing in kg and lb, validation |
 | `phase2Stores` | Train store (errors, generation, goal and count rebuilds, swap, alternatives, replace, reorder, remove); session store (rest timer, auto-advance, finish to SQLite and the sync queue with records, pounds, discard); **an unfinished workout and the Train flow restored after the app is killed** (real database file); damaged saved state ignored |
+| `designSystem` | Dark and light define the same tokens; no colour literals in components; a font file for every weight used, and a system-font fallback; typefaces per language; the header's language menu, source link (and its failure) and theme message; the tab bar's active tab, navigation and Arabic order |
 | `phase2Screens` | The whole Train flow by taps, in English and Arabic; resume and replace prompts; exercise detail in French with instructions, favourite and swapping in an alternative; unknown exercise; the player: previous values, inputs, pre-fill, ticking, volume, rest timer, sets, navigation, units, finish with records, empty and discard; rest countdown beeps and the end signal, and no beep for a rest that ended in the background |
 
 ### Phase 1 results (20 Dec 2026)
@@ -262,12 +283,32 @@ Bugs found on the emulator and fixed in Phase 3. None of them showed up in Jest,
 
 `scripts/build-apk.sh` also restores `package.json` if prebuild fails, since prebuild rewrites its `android` and `ios` scripts.
 
+### Phase 4 results (22 Dec 2026)
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Pass, 0 errors (strict) |
+| `npm run lint` | Pass, 0 errors, 0 warnings |
+| `npm test` | Pass, 117 of 117 tests in 15 suites |
+| `npx expo-doctor` | Pass, 20 of 20 checks |
+| `npm run data:manifest -- --check` | Pass |
+| `npm run build:apk` | Pass from a clean prebuild: `build/workoutnow-0.1.0.apk`, 57 MB (56,839,836 bytes), 0.8 MB more than Phase 3, `arm64-v8a` and `armeabi-v7a` |
+| Emulator, Android 17 | Compared with the web app at the same 411 × 914 size, in English, French and Arabic |
+
+Found on the emulator and fixed in Phase 4:
+
+- The blue glow was too large and cut off: Android ignores gradients whose centre has a negative position.
+- The first letter of a shortened, centred Arabic line was cut.
+- On a 320 dp screen the "Previous" column disappeared and long French labels were cut.
+- Changing step kept the previous step's scroll position.
+
 ### Pending manual verification
 
-The Phase 3 release APK was tested by hand on an Android 17 emulator; [docs/ANDROID.md](ANDROID.md#tested-environment) lists what was covered. These still need a physical device:
+The Phase 3 and Phase 4 release APKs were tested by hand on an Android 17 emulator; [docs/ANDROID.md](ANDROID.md#tested-environment) lists what was covered. These still need a physical device:
 
 - [ ] Rest-timer sound (the emulator had no audio), with music playing, and with the ringer silenced on iOS, where the beeps are muted by design.
 - [ ] How the vibrations feel (Android recorded them on the emulator).
 - [ ] The screen staying on during a long workout.
-- [ ] A 32-bit (`armeabi-v7a`) phone; phones with a camera cutout, three-button navigation, a small screen or a large font size.
-- [ ] iOS: Expo Go and a standalone build, SF Symbols tab icons, Liquid Glass on iOS 26, the Arabic layout.
+- [ ] A 32-bit (`armeabi-v7a`) phone; phones with a camera cutout.
+- [ ] Android 11 and older, where React Native cannot turn photos grey: unselected equipment and list photos stay in colour there.
+- [ ] iOS: Expo Go and a standalone build, the header and floating tab bar, the Arabic layout.

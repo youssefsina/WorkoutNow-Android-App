@@ -4,7 +4,7 @@ import Svg, { G, Path } from "react-native-svg";
 import { Text } from "@/components/ui/Text";
 import { muscleLabel, regionToMuscle } from "@/core/muscles";
 import { useT } from "@/hooks/useT";
-import { theme } from "@/theme/tokens";
+import { useTheme } from "@/theme/ThemeProvider";
 import { BACK, BODY_VIEWBOX, FRONT } from "./paths";
 
 type Side = "front" | "back";
@@ -17,6 +17,7 @@ interface Props {
 }
 
 const Figure = memo(function Figure({ side, selected, counts, onToggle, label }: Props & { side: Side; label: string }) {
+  const theme = useTheme();
   const data = side === "front" ? FRONT : BACK;
   return (
     <View className="flex-1 items-center">
@@ -27,11 +28,11 @@ const Figure = memo(function Figure({ side, selected, counts, onToggle, label }:
             if (!muscle) return null;
             const on = selected.includes(muscle);
             const available = (counts[muscle] ?? 0) > 0;
-            const fill = on ? theme.accent : available ? "rgba(245,245,243,0.16)" : "rgba(245,245,243,0.05)";
             return (
               <G
                 key={region}
-                fill={fill}
+                fill={on ? theme.accent : theme.fg}
+                fillOpacity={on ? 1 : available ? 0.13 : 0.05}
                 onPress={available || on ? () => onToggle(muscle) : undefined}
                 accessibilityRole="button"
                 accessibilityLabel={muscleLabel(muscle)}
@@ -51,7 +52,7 @@ const Figure = memo(function Figure({ side, selected, counts, onToggle, label }:
             pointerEvents="none" is ignored by touch. */}
         <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
           <Svg viewBox={BODY_VIEWBOX} width="100%" height="100%">
-            <G fill="none" stroke="rgba(245,245,243,0.22)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+            <G fill="none" stroke={theme.fg} strokeOpacity={0.22} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
               {data.outline.map((d, i) => (
                 <Path key={i} d={d} />
               ))}
@@ -73,10 +74,10 @@ export function BodyMap(props: Props) {
         <Figure side="back" label={t("body.view.back")} {...props} />
       </View>
       <View className="mt-2 flex-row">
-        <Text variant="eyebrow" className="flex-1 text-center text-muted">
+        <Text variant="eyebrow" className="flex-1 text-center">
           {t("body.front")}
         </Text>
-        <Text variant="eyebrow" className="flex-1 text-center text-muted">
+        <Text variant="eyebrow" className="flex-1 text-center">
           {t("body.back")}
         </Text>
       </View>

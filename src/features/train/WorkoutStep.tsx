@@ -15,10 +15,12 @@ import { useT } from "@/hooks/useT";
 import { fmtList } from "@/i18n";
 import { useLogStore } from "@/stores/log";
 import { MAX_COUNT, MIN_COUNT, useTrainStore } from "@/stores/train";
-import { theme } from "@/theme/tokens";
+import { useTheme } from "@/theme/ThemeProvider";
+import { shadows } from "@/theme/tokens";
 
 export function WorkoutStep() {
   const t = useT();
+  const theme = useTheme();
   const num = useNum();
   const exName = useExerciseName();
   const { workout, goal, count, missing, error } = useTrainStore();
@@ -34,46 +36,43 @@ export function WorkoutStep() {
 
   return (
     <View className="gap-4">
-      {/* Goal */}
-      <View className="flex-row rounded-full bg-raised p-1" accessibilityRole="radiogroup">
-        {GOALS.map((g) => {
-          const on = goal === g.key;
-          return (
-            <Pressable
-              key={g.key}
-              onPress={() => !on && setGoal(g.key)}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
-              accessibilityHint={g.blurb}
-              testID={`goal-${g.key}`}
-              className={`flex-1 items-center rounded-full py-2.5 ${on ? "bg-surface" : ""}`}
-            >
-              <Text variant="label" style={{ color: on ? theme.fg : theme.muted }}>
-                {g.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      <Text variant="small" className="-mt-2 text-center">
-        {GOALS.find((g) => g.key === goal)?.blurb}
-      </Text>
-
-      {/* Count + shuffle */}
-      <View className="flex-row items-center gap-2">
-        <View className="flex-1 flex-row items-center justify-between rounded-full bg-raised p-1">
-          <IconButton icon="minus" label={t("train.fewer")} tone="plain" size={36} disabled={count <= MIN_COUNT} onPress={() => setCount(count - 1)} testID="count-minus" />
-          <Text variant="label" testID="count-label">
+      <View className="flex-row flex-wrap items-center gap-2">
+        <View className="flex-row rounded-full bg-raised p-1" accessibilityRole="radiogroup">
+          {GOALS.map((g) => {
+            const on = goal === g.key;
+            return (
+              <Pressable
+                key={g.key}
+                onPress={() => !on && setGoal(g.key)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                accessibilityHint={g.blurb}
+                hitSlop={{ top: 8, bottom: 8 }}
+                testID={`goal-${g.key}`}
+                className={`items-center rounded-full px-3.5 py-1.5 ${on ? "bg-surface" : ""}`}
+                style={on ? { boxShadow: shadows(theme).card } : undefined}
+              >
+                <Text variant="label" className={on ? "text-fg" : "text-muted"} style={{ fontSize: 13 }}>
+                  {g.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <View className="flex-row items-center rounded-full bg-raised p-1">
+          <IconButton icon="minus" label={t("train.fewer")} tone="muted" size={32} iconSize={14} disabled={count <= MIN_COUNT} onPress={() => setCount(count - 1)} testID="count-minus" />
+          <Text variant="label" tabular className="min-w-[78px] text-center" style={{ fontSize: 13 }} testID="count-label">
             {t("common.exercises", { count })}
           </Text>
-          <IconButton icon="plus" label={t("train.more")} tone="plain" size={36} disabled={count >= MAX_COUNT} onPress={() => setCount(count + 1)} testID="count-plus" />
+          <IconButton icon="plus" label={t("train.more")} tone="muted" size={32} iconSize={14} disabled={count >= MAX_COUNT} onPress={() => setCount(count + 1)} testID="count-plus" />
         </View>
-        <Button label={t("train.shuffle")} icon="shuffle" variant="quiet" size="sm" className="h-11" onPress={() => build()} testID="shuffle" />
+        <Button label={t("train.shuffle")} icon="refresh" variant="bare" size="sm" onPress={() => build()} testID="shuffle" />
       </View>
+      <Text variant="small">{GOALS.find((g) => g.key === goal)?.blurb}</Text>
 
       {missing.length > 0 ? (
         <View className="flex-row items-start gap-2.5 rounded-2xl border border-z4/25 bg-z4/10 px-4 py-3">
-          <Icon name="alert" size={16} color={theme.z4} />
+          <Icon name="alert" size={16} color="z4" />
           <Text variant="small" className="flex-1 text-fg">
             {t("train.missing", { count: missing.length, muscles: fmtList(missing.map(muscleLabel)) })}
           </Text>
@@ -82,7 +81,7 @@ export function WorkoutStep() {
 
       {workout.length === 0 ? (
         <Card className="items-center gap-4 py-10">
-          <Text variant="muted" className="text-center">
+          <Text variant="lead" className="text-center">
             {error ?? t("train.empty")}
           </Text>
           <Button label={error ? t("common.tryAgain") : t("train.generate")} variant="accent" onPress={() => build()} testID="generate" />
@@ -128,35 +127,40 @@ function ExerciseRow(p: {
 }) {
   const t = useT();
   return (
-    <View className="flex-row items-center gap-3 rounded-3xl border border-line bg-surface p-2.5" testID={`workout-row-${p.index}`}>
+    <View className="flex-row items-center gap-3 rounded-3xl border border-line bg-surface/80 p-2.5 pe-3" testID={`workout-row-${p.index}`}>
       <Pressable onPress={p.onOpen} accessibilityRole="button" accessibilityLabel={t("train.open", { name: p.name })} className="flex-1 flex-row items-center gap-3 active:opacity-80">
         <View>
-          <ExerciseImage id={p.ex.id} size={72} />
-          <View className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-1.5 py-0.5">
-            <Text variant="small" className="text-[10px] font-semibold text-white">
+          <ExerciseImage id={p.ex.id} size={76} />
+          <View className="rounded-full bg-scrim/60 px-1.5" style={{ position: "absolute", top: 6, start: 6 }}>
+            <Text weight="600" variant="small" tabular className="text-on-photo" style={{ fontSize: 10 }}>
               {p.number}
             </Text>
           </View>
         </View>
         <View className="flex-1 gap-0.5">
           <View className="flex-row items-center gap-1.5">
-            <Text variant="heading" className="flex-shrink text-[15px]" numberOfLines={2}>
+            <Text weight="500" variant="body" className="flex-shrink" numberOfLines={2}>
               {p.name}
             </Text>
-            {p.favorite ? <Icon name="heart" size={12} color={theme.ember} fill={theme.ember} /> : null}
+            {p.favorite ? <Icon name="heart" size={12} color="ember" filled /> : null}
           </View>
           <Text variant="small" numberOfLines={1}>
             {p.meta}
           </Text>
-          <Text variant="small" className="mt-1 text-fg">
-            <Text variant="label">{`${p.ex.sets} × ${p.ex.reps}`}</Text>
-            {`  ·  ${p.restLabel}`}
-          </Text>
+          <View className="mt-1 flex-row items-center gap-2">
+            <Text weight="600" variant="label" tabular style={{ fontSize: 13, writingDirection: "ltr" }}>
+              {`${p.ex.sets} × ${p.ex.reps}`}
+            </Text>
+            <View className="h-1 w-1 rounded-full bg-faint" />
+            <Text weight="400" variant="label" className="flex-shrink text-muted" numberOfLines={1} style={{ fontSize: 13 }}>
+              {p.restLabel}
+            </Text>
+          </View>
         </View>
       </Pressable>
       <View className="gap-1">
-        <IconButton icon="repeat" label={t("train.swapExercise")} tone="plain" size={36} onPress={p.onSwap} testID={`swap-${p.index}`} />
-        <IconButton icon="x" label={t("train.removeExercise")} tone="plain" size={36} onPress={p.onRemove} testID={`remove-${p.index}`} />
+        <IconButton icon="repeat" label={t("train.swapExercise")} tone="muted" size={36} iconSize={16} onPress={p.onSwap} testID={`swap-${p.index}`} />
+        <IconButton icon="x" label={t("train.removeExercise")} tone="muted" size={36} iconSize={16} onPress={p.onRemove} testID={`remove-${p.index}`} />
       </View>
     </View>
   );
