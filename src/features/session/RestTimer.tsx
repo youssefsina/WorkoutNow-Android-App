@@ -1,0 +1,71 @@
+import { useEffect, useRef } from "react";
+import { View } from "react-native";
+import Animated, { SlideInDown, SlideOutDown } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { toast } from "@/components/Toast";
+import { Button, IconButton } from "@/components/ui/Button";
+import { Ring } from "@/components/ui/Ring";
+import { Text } from "@/components/ui/Text";
+import { formatClock } from "@/core/training";
+import { useT } from "@/hooks/useT";
+import { restLeft, useSessionStore } from "@/stores/session";
+import { feedback } from "./feedback";
+import { useNow } from "@/hooks/useNow";
+
+/** Rest ended this long ago (e.g. while the app was in the background): stop quietly. */
+const STALE_MS = 5000;
+
+export function RestTimer() {
+  const t = useT();
+  const insets = useSafeAreaInsets();
+  const restUntil = useSessionStore((s) => s.restUntil);
+  const restTotal = useSessionStore((s) => s.restTotal);
+  const { addRest, stopRest } = useSessionStore.getState();
+  const now = useNow(250);
+  const left = restLeft(restUntil, now);
+  const ticked = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!restUntil) return;
+    if (left <= 3 && left > 0 && ticked.current !== left) {
+      ticked.current = left;
+      feedback.tick();
+    }
+    if (left === 0) {
+      ticked.current = null;
+      const stale = now - restUntil > STALE_MS;
+      stopRest();
+      if (!stale) {
+        feedback.restOver();
+        toast(t("session.restOver"));
+      }
+    }
+  }, [left, restUntil, now, stopRest, t]);
+
+  if (!restUntil) return null;
+  return (
+    <Animated.View
+      entering={SlideInDown.duration(240)}
+      exiting={SlideOutDown.duration(200)}
+      style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(16, insets.bottom + 8) }}
+      testID="rest-timer"
+    >
+      <View className="flex-row items-center gap-3 rounded-full border border-line bg-surface p-2" style={{ paddingEnd: 12 }}>
+        <Ring value={restTotal ? left / restTotal : 0} size={54} stroke={4}>
+          <Text variant="label" style={{ writingDirection: "ltr" }} testID="rest-left">
+            {formatClock(left)}
+          </Text>
+        </Ring>
+        <View className="flex-1">
+          <Text variant="label">{t("session.rest")}</Text>
+          <Text variant="small" numberOfLines={1}>
+            {t("session.restSub")}
+          </Text>
+        </View>
+        <IconButton icon="minus" label={t("session.minus15")} onPress={() => addRest(-15)} testID="rest-minus" />
+        <IconButton icon="plus" label={t("session.plus15")} onPress={() => addRest(15)} testID="rest-plus" />
+        <Button label={t("session.skip")} size="sm" onPress={stopRest} testID="rest-skip" />
+      </View>
+    </Animated.View>
+  );
+}

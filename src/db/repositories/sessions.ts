@@ -1,7 +1,7 @@
 // Logged workouts (strength and cardio). Sessions are stored normalised (session → exercises →
 // sets) for history and personal-best queries, and exposed as the shared LoggedSession shape.
 
-import type { LoggedSession } from "@/core/types";
+import type { LoggedSession, LoggedSet } from "@/core/types";
 import type { Goal } from "@/core/training";
 import { clock } from "@/lib/clock";
 import { resolveConflict, type Resolution } from "@/sync/conflict";
@@ -149,6 +149,47 @@ export function sessionsRepository(db: Db) {
 
     async count(): Promise<number> {
       return (await db.getFirstAsync<{ n: number }>("SELECT COUNT(*) AS n FROM sessions WHERE deleted_at IS NULL"))?.n ?? 0;
+    },
+
+    /**
+     * The sets from the most recent logged session of each exercise ("Previous" in the player).
+     * Exercises never logged are absent from the result.
+     */
+    async lastPerformance(exerciseIds: string[]): Promise<Record<string, LoggedSet[]>> {
+      const ids = [...new Set(exerciseIds)];
+      if (!ids.length) return {};
+      const rows = await db.getAllAsync<{ exercise_id: string; session_id: string; position: number }>(
+        `SELECT se.exercise_id, se.session_id, se.position
+         FROM session_exercises se JOIN sessions s ON s.id = se.session_id
+         WHERE s.deleted_at IS NULL AND se.exercise_id IN (${ids.map(() => "?").join(",")})
+           AND EXISTS (SELECT 1 FROM session_sets x WHERE x.session_id = se.session_id AND x.exercise_position = se.position)
+         ORDER BY s.completed_at DESC, se.position`,
+        ids
+      );
+      const latest = new Map<string, { session_id: string; position: number }>();
+      for (const r of rows) if (!latest.has(r.exercise_id)) latest.set(r.exercise_id, r);
+      const out: Record<string, LoggedSet[]> = {};
+      for (const [id, at] of latest) {
+        const sets = await db.getAllAsync<{ reps: number; weight_kg: number }>(
+          "SELECT reps, weight_kg FROM session_sets WHERE session_id = ? AND exercise_position = ? ORDER BY position",
+          [at.session_id, at.position]
+        );
+        out[id] = sets.map((x) => ({ reps: x.reps, weightKg: x.weight_kg }));
+      }
+      return out;
+    },
+
+    /** Every live session that contains any of these exercises (for personal-record checks). */
+    async historyFor(exerciseIds: string[]): Promise<LoggedSession[]> {
+      const ids = [...new Set(exerciseIds)];
+      if (!ids.length) return [];
+      const rows = await db.getAllAsync<SessionRow>(
+        `SELECT ${COLS} FROM sessions WHERE deleted_at IS NULL AND id IN (
+           SELECT session_id FROM session_exercises WHERE exercise_id IN (${ids.map(() => "?").join(",")})
+         ) ORDER BY completed_at DESC`,
+        ids
+      );
+      return hydrate(rows);
     },
 
     /** Soft delete: keeps a tombstone so the deletion can sync. */

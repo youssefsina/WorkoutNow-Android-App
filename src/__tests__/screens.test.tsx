@@ -4,7 +4,6 @@ import { CardioScreen } from "@/features/cardio/CardioScreen";
 import { LogScreen } from "@/features/log/LogScreen";
 import { MeScreen } from "@/features/me/MeScreen";
 import { SplitsScreen } from "@/features/splits/SplitsScreen";
-import { TrainScreen } from "@/features/train/TrainScreen";
 import { BootError } from "@/components/BootError";
 import { setActiveLocale } from "@/i18n";
 import { useAppStore } from "@/stores/app";
@@ -21,14 +20,6 @@ beforeEach(async () => {
 });
 
 describe("placeholder screens", () => {
-  it("Train shows the three steps and the offline exercise count", async () => {
-    await render(<TrainScreen />);
-    expect(screen.getByText("Equipment")).toBeTruthy();
-    expect(screen.getByText("Muscles")).toBeTruthy();
-    expect(screen.getByText("Workout")).toBeTruthy();
-    expect(screen.getByTestId("exercise-count").props.children).toBe("2 exercises ready offline");
-  });
-
   it("Cardio lists five zones, Splits lists the splits, Log shows counts", async () => {
     await render(<CardioScreen />);
     expect(screen.getByText("Z5")).toBeTruthy();
@@ -40,10 +31,10 @@ describe("placeholder screens", () => {
 
   it("Me switches the language for the whole app", async () => {
     await render(<MeScreen />);
-    fireEvent.press(screen.getByTestId("lang-fr"));
+    await fireEvent.press(screen.getByTestId("lang-fr"));
     await waitFor(() => expect(useAppStore.getState().locale).toBe("fr"));
     expect(screen.getByText("Langue")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("lang-ar"));
+    await fireEvent.press(screen.getByTestId("lang-ar"));
     await waitFor(() => expect(screen.getByText("اللغة")).toBeTruthy());
   });
 

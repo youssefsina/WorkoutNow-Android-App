@@ -17,6 +17,13 @@ Exercise images are not bundled; when shown they are loaded from the same projec
 `src/data/i18n/exercises.fr.json`, `src/data/i18n/exercises.ar.json` and the interface
 dictionaries in `src/i18n/dict/` were written for WorkoutNow and are MIT-licensed with the code.
 
+## Icons, body map and sounds
+
+- The interface icons in `src/components/icons/data.ts` are path data from **[Lucide](https://lucide.dev)**
+  (ISC License, © Lucide Contributors). The equipment icons and the body map
+  (`src/features/train/body/paths.ts`) come from the WorkoutNow web app, MIT.
+- The rest-timer sounds in `assets/sounds/` are plain sine tones generated for WorkoutNow, MIT.
+
 ## Science
 
 Training and cardio numbers in `src/core/` cite their sources inline (ACSM, WHO 2020,
