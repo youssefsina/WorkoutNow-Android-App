@@ -11,7 +11,8 @@ import { fmtWeight, sessionStats } from "@/core/workoutSession";
 import { useExerciseName, useIsRTL, useNum } from "@/hooks/useLocale";
 import { useT } from "@/hooks/useT";
 import { useSessionStore, type FinishResult } from "@/stores/session";
-import { theme } from "@/theme/tokens";
+import { useTheme } from "@/theme/ThemeProvider";
+import { shadows } from "@/theme/tokens";
 
 /** Summary before saving, then the saved result with any personal records. */
 export function FinishSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -64,6 +65,7 @@ export function FinishSheet({ open, onClose }: { open: boolean; onClose: () => v
       },
     ]);
 
+  const theme = useTheme();
   const now = useNow(15000);
   const stats = active ? sessionStats(active) : null;
   const minutes = active ? Math.max(1, Math.round((now - active.startedAt) / 60000)) : 0;
@@ -71,26 +73,26 @@ export function FinishSheet({ open, onClose }: { open: boolean; onClose: () => v
 
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={result ? leave : close} statusBarTranslucent>
-      <View className="flex-1 justify-end bg-black/60" style={{ direction: rtl ? "rtl" : "ltr" }}>
+      <View className="flex-1 justify-end bg-scrim/60" style={{ direction: rtl ? "rtl" : "ltr" }}>
         <Pressable className="flex-1" onPress={result ? undefined : close} accessibilityLabel={t("common.close")} />
-        <View className="rounded-t-[32px] border-t border-line bg-surface px-6 pt-3" style={{ paddingBottom: insets.bottom + 20 }} testID="finish-sheet">
-          <View className="mb-5 h-1 w-10 self-center rounded-full bg-raised" />
+        <View className="rounded-t-[28px] border border-b-0 border-line bg-surface px-5 pt-3" style={{ paddingBottom: insets.bottom + 20, boxShadow: shadows(theme).lift }} testID="finish-sheet">
+          <View className="mb-5 h-1 w-10 self-center rounded-full bg-fg/15" />
 
           {result ? (
             <View className="items-center gap-4" testID="finish-saved">
               <View className="h-16 w-16 items-center justify-center rounded-full bg-accent">
-                <Icon name="check" size={30} strokeWidth={3} color={theme.onAccent} />
+                <Icon name="check" size={30} strokeWidth={3} color="onAccent" />
               </View>
               <Text variant="title" className="text-center">
                 {t("mobile.session.saved")}
               </Text>
-              <Text variant="muted" className="text-center">
+              <Text variant="lead" className="text-center">
                 {t("mobile.session.savedSub")}
               </Text>
               {result.records.length ? (
                 <View className="w-full gap-2 rounded-3xl bg-raised p-4" testID="records">
                   <View className="flex-row items-center gap-2">
-                    <Icon name="trophy" size={18} color={theme.accent} />
+                    <Icon name="trophy" size={18} color="accentStrong" />
                     <Text variant="label">{t("mobile.session.records")}</Text>
                   </View>
                   {result.records.map((r) => (
@@ -110,7 +112,7 @@ export function FinishSheet({ open, onClose }: { open: boolean; onClose: () => v
               </Text>
               <Ring value={pct} size={128} stroke={8}>
                 <Text variant="title" style={{ writingDirection: "ltr" }}>{`${num(Math.round(pct * 100))}%`}</Text>
-                <Text variant="eyebrow" className="text-muted">
+                <Text variant="eyebrow">
                   {t("session.complete_")}
                 </Text>
               </Ring>
@@ -120,18 +122,18 @@ export function FinishSheet({ open, onClose }: { open: boolean; onClose: () => v
                   [t("session.sets"), num(stats.done)],
                   [unit, num(Math.round(stats.volume))],
                 ].map(([k, v]) => (
-                  <View key={k} className="flex-1 items-center rounded-2xl bg-raised py-3">
-                    <Text variant="heading" className="text-[20px]">
+                  <View key={k} className="flex-1 items-center rounded-2xl border border-line bg-sunken py-3">
+                    <Text variant="stat" tabular>
                       {v}
                     </Text>
-                    <Text variant="eyebrow" className="mt-0.5 text-muted">
+                    <Text variant="eyebrow" className="mt-0.5" numberOfLines={1}>
                       {k}
                     </Text>
                   </View>
                 ))}
               </View>
               {stats.done === 0 ? (
-                <Text variant="muted" className="text-center">
+                <Text variant="lead" className="text-center">
                   {t("session.noneDone")}
                 </Text>
               ) : null}

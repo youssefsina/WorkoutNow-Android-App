@@ -13,7 +13,7 @@
   <img alt="Android and iOS" src="https://img.shields.io/badge/Android_·_iOS-Expo_SDK_58-0A0A0B?style=flat-square" />
   <img alt="Works offline" src="https://img.shields.io/badge/works-offline-d6fb4b?style=flat-square" />
   <img alt="English, French, Arabic" src="https://img.shields.io/badge/EN_·_FR_·_AR-0A0A0B?style=flat-square" />
-  <img alt="Tests 107 passing" src="https://img.shields.io/badge/tests-107_passing-d6fb4b?style=flat-square" />
+  <img alt="Tests 117 passing" src="https://img.shields.io/badge/tests-117_passing-d6fb4b?style=flat-square" />
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0A0A0B?style=flat-square" />
 </p>
 
@@ -80,7 +80,7 @@ It is the native mobile version of the [WorkoutNow web app](https://workoutnow.v
 
 ### Speaks your language
 
-**English, French and Arabic**, including all 654 exercise names and instructions. In Arabic the whole interface is laid out right to left. The app follows your phone's language, and you can change it on the **Me** tab.
+**English, French and Arabic**, including all 654 exercise names and instructions. In Arabic the whole interface is laid out right to left, tab bar included, in typefaces made for Arabic. The app follows your phone's language, and you can change it from the globe in the header or on the **Me** tab.
 
 ## Try it on your phone
 
@@ -97,7 +97,7 @@ npm install
 npm run build:apk     # 10 to 20 minutes the first time, then about 7
 ```
 
-This writes `build/workoutnow-0.1.0.apk` (about 56 MB). Install it on a phone connected over USB with `adb install -r build/workoutnow-0.1.0.apk`, or copy the file to the phone and open it (Android asks you to allow installing apps from that source). No Expo account is needed. The APK is signed with a development key, so it is for testing, not for the Play Store.
+This writes `build/workoutnow-0.1.0.apk` (about 57 MB). Install it on a phone connected over USB with `adb install -r build/workoutnow-0.1.0.apk`, or copy the file to the phone and open it (Android asks you to allow installing apps from that source). No Expo account is needed. The APK is signed with a development key, so it is for testing, not for the Play Store.
 
 The full guide, with emulator setup, cloud builds and troubleshooting, is in **[docs/ANDROID.md](docs/ANDROID.md)**.
 
@@ -123,6 +123,7 @@ The first launch takes a moment while the exercise library is installed on the p
 - [x] **Foundation:** offline database, exercise library, the three languages, native navigation, the groundwork for sync.
 - [x] **Train:** the three-step builder, customisation, exercise guides and the workout player.
 - [x] **Android build:** a release APK built locally without an Expo account, EAS build profiles, minimal permissions, tested on the Android emulator.
+- [x] **Design:** the web app's look on Android: its typefaces, blue ambient glow, header and floating tab bar, mirrored in Arabic.
 - [ ] **Cardio, Splits and Log:** heart-rate zone sessions with treadmill, bike and rower settings; weekly training splits; workout history and personal bests.
 - [ ] **Me:** goal, profile, daily targets, body-weight chart, PDF reports, light theme.
 - [ ] **Accounts (optional):** sign in to back up and sync across devices. The app will always work without an account.
@@ -136,8 +137,8 @@ The first launch takes a moment while the exercise library is installed on the p
 | --- | --- |
 | Framework | Expo SDK 58: React Native 0.88, React 19.3, Hermes, New Architecture |
 | Language | TypeScript 6, strict |
-| Navigation | Expo Router with native tabs |
-| Styling | NativeWind 4 (Tailwind CSS), the WorkoutNow graphite and volt-green palette |
+| Navigation | Expo Router, with a floating tab bar |
+| Styling | NativeWind 4 (Tailwind CSS) on theme variables: the WorkoutNow graphite and volt-green palette, Inter, Inter Tight, IBM Plex Sans Arabic and Noto Kufi Arabic |
 | State | Zustand 5, persisted to SQLite |
 | Storage | `expo-sqlite`: migrations, a seeded exercise catalogue, a transactional sync outbox |
 | Graphics, audio | `react-native-svg`, `expo-audio`, `expo-keep-awake`, Reanimated 4 |
@@ -181,12 +182,13 @@ The full technical write-up is in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ### Quality
 
-Every change is checked with a strict typecheck, lint with zero warnings, **107 automated tests** and Expo Doctor. The tests run against a real SQLite engine with the network disabled. They cover:
+Every change is checked with a strict typecheck, lint with zero warnings, **117 automated tests** and Expo Doctor. The tests run against a real SQLite engine with the network disabled. They cover:
 
 - migrations and seeding;
 - sync conflict rules;
 - the workout generator;
 - surviving an app kill mid-workout;
+- the design system: fonts, theme tokens, the header and the tab bar, mirrored in Arabic;
 - tap-through tests of the Train flow, the exercise guide and the workout player, including French and Arabic;
 - the translations working without the `Intl` features that Android's JavaScript engine lacks.
 
@@ -201,6 +203,7 @@ Issues and pull requests are welcome. Please run `npm run verify` before opening
 - **Code:** [MIT](LICENSE) © WorkoutNow contributors.
 - **Exercise data:** [free-exercise-db](https://github.com/yuhonas/free-exercise-db) by yuhonas, released into the public domain (Unlicense), curated by WorkoutNow.
 - **Icons:** [Lucide](https://lucide.dev), ISC.
+- **Typefaces:** Inter, Inter Tight, IBM Plex Sans Arabic and Noto Kufi Arabic, SIL Open Font License.
 - **Translations:** written for WorkoutNow, MIT.
 
 See [NOTICE.md](NOTICE.md) for full attribution.

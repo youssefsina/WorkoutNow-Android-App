@@ -24,6 +24,14 @@ dictionaries in `src/i18n/dict/` were written for WorkoutNow and are MIT-license
   (`src/features/train/body/paths.ts`) come from the WorkoutNow web app, MIT.
 - The rest-timer sounds in `assets/sounds/` are plain sine tones generated for WorkoutNow, MIT.
 
+## Typefaces
+
+Bundled unmodified in `assets/fonts/`, each under the **SIL Open Font License 1.1** (full texts next to the files):
+
+- **Inter** and **Inter Tight**, © The Inter Project Authors ([inter](https://github.com/rsms/inter), [inter-tight](https://github.com/rsms/inter-tight))
+- **IBM Plex Sans Arabic**, © IBM Corp., with Reserved Font Name "Plex" ([plex](https://github.com/IBM/plex))
+- **Noto Kufi Arabic**, © The Noto Project Authors ([arabic](https://github.com/notofonts/arabic))
+
 ## Science
 
 Training and cardio numbers in `src/core/` cite their sources inline (ACSM, WHO 2020,

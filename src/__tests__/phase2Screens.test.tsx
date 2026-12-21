@@ -101,7 +101,7 @@ describe("Train flow", () => {
   it("works in Arabic", async () => {
     await act(() => useAppStore.getState().setLocale("ar"));
     await render(<TrainScreen />);
-    expect(screen.getByText("الخطوة 1 من 3")).toBeTruthy();
+    expect(screen.getByLabelText("الخطوة 1 من 3: الأدوات")).toBeTruthy();
   });
 });
 

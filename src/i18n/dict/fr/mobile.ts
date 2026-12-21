@@ -11,6 +11,7 @@ const mobile: Shape<typeof en> = {
     splits: { body: "{count} programmes hebdomadaires éprouvés transformeront n'importe quel jour en séance du jour." },
     log: { body: "Vos séances sont d'abord enregistrées sur ce téléphone, sans compte nécessaire.", sessions: "Séances enregistrées", pending: "En attente de synchronisation" },
     me: { body: "Objectif, profil et poids arrivent ensuite. Tout reste sur cet appareil, sauf si vous choisissez de synchroniser.", language: "Langue", version: "Version {v}" },
+    header: { lightSoon: "Le thème clair arrivera dans une prochaine mise à jour.", linkFailed: "Impossible d'ouvrir le lien." },
     flow: {
       stepOf: "Étape {n} sur 3",
       matching: { one: "{count} exercice correspond", other: "{count} exercices correspondent" },

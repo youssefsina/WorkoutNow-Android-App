@@ -1,14 +1,16 @@
 import { useEffect, useRef } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, { SlideInDown, SlideOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { toast } from "@/components/Toast";
-import { Button, IconButton } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { Ring } from "@/components/ui/Ring";
 import { Text } from "@/components/ui/Text";
 import { formatClock } from "@/core/training";
 import { useT } from "@/hooks/useT";
 import { restLeft, useSessionStore } from "@/stores/session";
+import { useTheme } from "@/theme/ThemeProvider";
+import { shadows } from "@/theme/tokens";
 import { feedback } from "./feedback";
 import { useNow } from "@/hooks/useNow";
 
@@ -17,6 +19,7 @@ const STALE_MS = 5000;
 
 export function RestTimer() {
   const t = useT();
+  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const restUntil = useSessionStore((s) => s.restUntil);
   const restTotal = useSessionStore((s) => s.restTotal);
@@ -50,22 +53,33 @@ export function RestTimer() {
       style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(16, insets.bottom + 8) }}
       testID="rest-timer"
     >
-      <View className="flex-row items-center gap-3 rounded-full border border-line bg-surface p-2" style={{ paddingEnd: 12 }}>
+      <View className="w-full max-w-[448px] flex-row items-center gap-2.5 self-center rounded-full border border-line p-2" style={{ paddingEnd: 12, backgroundColor: theme.surface, boxShadow: shadows(theme).lift }}>
         <Ring value={restTotal ? left / restTotal : 0} size={54} stroke={4}>
-          <Text variant="label" style={{ writingDirection: "ltr" }} testID="rest-left">
+          <Text weight="600" variant="label" tabular maxFontSizeMultiplier={1.1} style={{ writingDirection: "ltr" }} testID="rest-left">
             {formatClock(left)}
           </Text>
         </Ring>
         <View className="flex-1">
           <Text variant="label">{t("session.rest")}</Text>
-          <Text variant="small" numberOfLines={1}>
+          <Text variant="small" numberOfLines={2}>
             {t("session.restSub")}
           </Text>
         </View>
-        <IconButton icon="minus" label={t("session.minus15")} onPress={() => addRest(-15)} testID="rest-minus" />
-        <IconButton icon="plus" label={t("session.plus15")} onPress={() => addRest(15)} testID="rest-plus" />
+        <Adjust text="−15" label={t("session.minus15")} onPress={() => addRest(-15)} testID="rest-minus" />
+        <Adjust text="+15" label={t("session.plus15")} onPress={() => addRest(15)} testID="rest-plus" />
         <Button label={t("session.skip")} size="sm" onPress={stopRest} testID="rest-skip" />
       </View>
     </Animated.View>
+  );
+}
+
+function Adjust({ text, label, onPress, testID }: { text: string; label: string; onPress: () => void; testID: string }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={4} testID={testID} className="h-10 w-10 items-center justify-center rounded-full bg-raised active:scale-95">
+      <Text weight="600" variant="small" tabular maxFontSizeMultiplier={1.1} className="text-fg" style={{ writingDirection: "ltr" }}>
+        {/* The mark keeps the sign before the number in Arabic. */}
+        {`\u200E${text}`}
+      </Text>
+    </Pressable>
   );
 }

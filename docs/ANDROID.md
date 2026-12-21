@@ -69,7 +69,7 @@ The APK contains native code for `arm64-v8a` (every recent phone and Apple-silic
 ABIS=x86_64 npm run build:apk
 ```
 
-The first build downloads Gradle, the Android Gradle plugin, the NDK and many libraries (a few GB), and takes 10 to 20 minutes. Later builds reuse the downloads and take about 7 minutes (the `android/` folder is regenerated each time). The APK is about 56 MB.
+The first build downloads Gradle, the Android Gradle plugin, the NDK and many libraries (a few GB), and takes 10 to 20 minutes. Later builds reuse the downloads and take about 7 minutes (the `android/` folder is regenerated each time). The APK is about 57 MB.
 
 **Signing.** The APK is signed with the debug key of the generated project. That is fine for installing on your own devices and for testers. It cannot be published on the Play Store, and because Android only updates an app signed with the same key, an APK built on another computer has to replace this one rather than update it (uninstall first). For a store release, use the EAS production profile below, which manages a real upload key.
 
@@ -147,7 +147,7 @@ The release APK from `npm run build:apk` was installed and tested by hand on an 
 | --- | --- |
 | Emulator | Android Studio *Medium Phone* (`Medium_Phone_API_37.0`), Google Play system image, Android 17 (API 37), arm64-v8a, 1080 × 2400 at 420 dpi, gesture navigation, `-gpu host` |
 | Build machine | macOS 27 on Apple silicon, Android Studio 2026.2 and its bundled JDK (OpenJDK 25), Android SDK platform 37, build tools 36.0.0, NDK 27.1, Gradle 9.4.1, Android Gradle plugin 9.2.1 |
-| App | Release build (JavaScript bundled, Hermes), version 0.1.0, about 56 MB |
+| App | Release build (JavaScript bundled, Hermes), version 0.1.0, about 57 MB |
 
 What was checked on the emulator:
 
@@ -155,7 +155,9 @@ What was checked on the emulator:
 - **Train:** equipment cards with photos and counts, the Home gym preset and Clear, the body map (front and back, select and unselect by tapping), quick picks, building a workout, goals, exercise count, shuffle, swap, remove, the exercise guide and its alternatives.
 - **Workout player:** moving between exercises (strip, previous, next), typing weights and reps with the number keyboard (decimals included), the previous session's numbers, completing sets, the rest timer (count-down, −15 s, +15 s, skip, end of rest), kg/lb switching, adding sets, finishing and saving.
 - **Android behaviour:** the back button (steps back through the builder, closes the exercise guide, leaves the player while the workout keeps running), going to the home screen and back, force-stopping the app in the middle of a workout and reopening it (sets, numbers and the running rest timer are restored), restarting the emulator in the middle of a workout (the workout is still there), status bar and navigation bar areas, the app with Wi-Fi and mobile data turned off (building workouts and exercise guides work; photos never downloaded show a placeholder).
-- **Languages:** English, French and Arabic, with the Train screens, the workout player and Me laid out right to left in Arabic.
+- **Languages:** English, French and Arabic, with every screen, the header and the tab bar laid out right to left in Arabic.
+- **Header and tab bar:** the language menu, the source link (opens the browser, and back returns to the app), all five tabs, the back button (returns to Train), gesture and three-button navigation.
+- **Screen sizes:** 411 dp wide, 320 dp wide, and the system font size at 1.5×.
 
 Not verifiable on the emulator, to check on a real phone:
 
@@ -163,13 +165,13 @@ Not verifiable on the emulator, to check on a real phone:
 - **Vibration.** Android's vibrator service recorded the app's vibrations (a short tick when a set is completed, a longer buzz when rest ends), but how they feel needs a phone.
 - **Screen staying on** during a long workout. The app sets Android's keep-screen-on flag while the workout player is open and clears it elsewhere (checked on the emulator), but the emulator never turned its screen off, even with a 15-second timeout, so the effect itself needs a phone.
 - **32-bit phones.** The `armeabi-v7a` code is in the APK but only `arm64-v8a` ran on the emulator.
-- Phones with a camera cutout, three-button navigation, small screens or a large font size.
+- Phones with a camera cutout.
 
 ## Known limitations
 
 - **Debug signing.** APKs from `npm run build:apk` are signed with a debug key: fine for testing, not for the Play Store (see [Build an APK](#build-an-apk)).
 - **Photos need a connection the first time.** The exercise library and instructions are in the app; the photos come from the free-exercise-db project online and are then cached by Android. Offline, a photo that was never shown displays a placeholder.
-- **The bottom tab bar is not mirrored in Arabic.** It is Android's own tab bar, which keeps the Train-to-Me order from left to right. Everything above it is mirrored. A custom tab bar matching the web app, which also fixes this, is planned for the design phase.
+- **Dark theme only.** The light theme is planned; the button in the header says so.
 - **A workout's title keeps the language it was started in** (for example "Push"), if you change the language mid-workout.
 - **Cardio, Splits, Log and Me are placeholders** for now; Me only has the language setting. See the [roadmap](../README.md#roadmap).
 - **No iOS build was made or tested** in this phase.

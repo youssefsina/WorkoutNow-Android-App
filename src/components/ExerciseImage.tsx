@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { Image, View } from "react-native";
 import { imageUrl } from "@/core/muscles";
-import { theme } from "@/theme/tokens";
 import { Icon } from "./icons/Icon";
 
 /**
  * Exercise photo from free-exercise-db (start and end position). Images need a connection the
  * first time and are then cached by the OS image cache; offline without a cached copy, a neutral
- * placeholder is shown instead. With `live`, the two frames alternate to show the movement.
+ * placeholder is shown instead. With `live`, the two frames alternate to show the movement
+ * in colour; other photos are grey so they sit quietly in lists.
  */
 export function ExerciseImage({ id, size, live = false, rounded = 16, testID }: { id: string; size: number | "fill"; live?: boolean; rounded?: number; testID?: string }) {
   const [frame, setFrame] = useState<0 | 1>(0);
@@ -41,14 +41,14 @@ export function ExerciseImage({ id, size, live = false, rounded = 16, testID }: 
   return (
     <View style={[box, { borderRadius: rounded }]} className="items-center justify-center overflow-hidden bg-raised" testID={testID}>
       {failed ? (
-        <Icon name="dumbbell" size={size === "fill" ? 40 : Math.max(18, size * 0.32)} color={theme.faint} />
+        <Icon name="dumbbell" size={size === "fill" ? 40 : Math.max(18, size * 0.32)} color="faint" />
       ) : (
         <Image
           source={{ uri: imageUrl(id, animate ? frame : 0) }}
           onError={() => setFailedId(id)}
           resizeMode="cover"
           accessibilityIgnoresInvertColors
-          style={{ width: "100%", height: "100%" }}
+          style={{ width: "100%", height: "100%", filter: live ? undefined : [{ grayscale: 1 }] }}
         />
       )}
     </View>

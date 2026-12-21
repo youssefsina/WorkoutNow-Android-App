@@ -1,4 +1,5 @@
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Button } from "./ui/Button";
 import { Text } from "./ui/Text";
 import { useT } from "@/hooks/useT";
 import { useAppStore } from "@/stores/app";
@@ -16,14 +17,10 @@ export function BootError() {
       <Text variant="title" className="text-center">
         {t("mobile.error.title")}
       </Text>
-      <Text variant="muted" className="text-center">
+      <Text variant="lead" className="text-center">
         {error}
       </Text>
-      <Pressable onPress={retry} className="rounded-full bg-accent px-6 py-3" accessibilityRole="button">
-        <Text variant="label" className="text-on-accent">
-          {t("mobile.error.retry")}
-        </Text>
-      </Pressable>
+      <Button label={t("mobile.error.retry")} variant="accent" onPress={retry} />
     </View>
   );
 }

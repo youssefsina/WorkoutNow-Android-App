@@ -2,20 +2,23 @@ import { useKeepAwake } from "expo-keep-awake";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useNow } from "@/hooks/useNow";
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ExerciseImage } from "@/components/ExerciseImage";
 import { Icon } from "@/components/icons/Icon";
 import { Button, IconButton, Progress } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Text } from "@/components/ui/Text";
+import { Glow } from "@/components/ui/Glow";
+import { Stat } from "@/components/ui/Stat";
+import { Text, MAX_FONT_SCALE, textStyle } from "@/components/ui/Text";
 import { equipmentLabel, muscleLabel } from "@/core/muscles";
 import { formatClock, formatRest } from "@/core/training";
 import { allDone, exerciseDone, fmtWeight, sessionStats, targetReps, type ActiveExercise } from "@/core/workoutSession";
 import { useExerciseName, useIsRTL, useNum } from "@/hooks/useLocale";
 import { useT } from "@/hooks/useT";
 import { useSessionStore } from "@/stores/session";
-import { theme } from "@/theme/tokens";
+import { useTheme } from "@/theme/ThemeProvider";
+import { alpha, shadows } from "@/theme/tokens";
 import { feedback } from "./feedback";
 import { FinishSheet } from "./FinishSheet";
 import { RestTimer } from "./RestTimer";
@@ -25,7 +28,6 @@ export function SessionScreen() {
   const active = useSessionStore((s) => s.active);
   const [finishing, setFinishing] = useState(false);
   const rtl = useIsRTL();
-  const insets = useSafeAreaInsets();
 
   if (!active && !finishing) {
     return (
@@ -33,7 +35,7 @@ export function SessionScreen() {
         <Text variant="title" className="text-center">
           {t("session.none")}
         </Text>
-        <Text variant="muted" className="text-center">
+        <Text variant="lead" className="text-center">
           {t("session.noneSub")}
         </Text>
         <Button label={t("session.build")} variant="accent" className="mt-4" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
@@ -42,7 +44,7 @@ export function SessionScreen() {
   }
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1 bg-bg" style={{ direction: rtl ? "rtl" : "ltr", paddingTop: insets.top }} testID="screen-session">
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1 bg-bg" style={{ direction: rtl ? "rtl" : "ltr" }} testID="screen-session">
       <KeepAwake />
       {active ? <SessionBody onFinish={() => setFinishing(true)} /> : <View className="flex-1" />}
       <FinishSheet open={finishing} onClose={() => setFinishing(false)} />
@@ -58,7 +60,6 @@ function KeepAwake() {
 function SessionBody({ onFinish }: { onFinish: () => void }) {
   const t = useT();
   const num = useNum();
-  const rtl = useIsRTL();
   const active = useSessionStore((s) => s.active)!;
   const unit = useSessionStore((s) => s.unit);
   const restUntil = useSessionStore((s) => s.restUntil);
@@ -67,6 +68,7 @@ function SessionBody({ onFinish }: { onFinish: () => void }) {
   const stats = sessionStats(active);
   const index = Math.min(active.current, active.exercises.length - 1);
   const ae = active.exercises[index];
+  const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
@@ -78,22 +80,26 @@ function SessionBody({ onFinish }: { onFinish: () => void }) {
 
   return (
     <>
-      {/* Header */}
-      <View className="flex-row items-center gap-3 px-4 pb-3 pt-2">
-        <IconButton icon="chevronDown" label={t("session.minimise")} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} testID="minimise" />
-        <View className="flex-1 items-center">
-          <Text variant="small" className="text-center" numberOfLines={1}>
-            {active.title}
-          </Text>
-          <Text variant="heading" className="text-center text-[20px]" testID="elapsed">
-            {formatClock((now - active.startedAt) / 1000)}
-          </Text>
+      <View className="overflow-hidden" style={{ paddingTop: insets.top }}>
+        <Glow />
+        <View className="absolute inset-0 bg-bg/70" />
+        <View className="h-16 flex-row items-center gap-3 px-4">
+          <IconButton icon="chevronDown" label={t("session.minimise")} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} testID="minimise" />
+          <View className="flex-1 items-center">
+            <Text variant="label" className="text-center" numberOfLines={1}>
+              {active.title}
+            </Text>
+            <Text variant="heading" tabular className="text-center" testID="elapsed">
+              {formatClock((now - active.startedAt) / 1000)}
+            </Text>
+          </View>
+          <Button label={t("session.finish")} variant="accent" size="sm" onPress={onFinish} testID="finish" />
         </View>
-        <Button label={t("session.finish")} variant="accent" size="sm" onPress={onFinish} testID="finish" />
+        <Progress value={stats.total ? stats.done / stats.total : 0} />
       </View>
-      <Progress value={stats.total ? stats.done / stats.total : 0} className="mx-4" />
 
-      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: restUntil ? 140 : 48, gap: 16 }}>
+      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + (restUntil ? 116 : 32), gap: 16 }}>
+        <Glow offset={insets.top + 67} />
         {/* Stats */}
         <View className="flex-row gap-2">
           <Stat label={t("session.sets")} value={`${num(stats.done)}/${num(stats.total)}`} testID="stat-sets" />
@@ -105,18 +111,18 @@ function SessionBody({ onFinish }: { onFinish: () => void }) {
             testID="unit-toggle"
             className="flex-1 rounded-2xl border border-line bg-surface px-3 py-3 active:opacity-80"
           >
-            <Text variant="heading" className="text-[18px]" style={{ writingDirection: "ltr" }}>
-              <Text variant="heading" className="text-[18px]" style={{ color: unit === "kg" ? theme.fg : theme.faint }}>
+            <Text variant="stat" style={{ writingDirection: "ltr" }}>
+              <Text variant="stat" className={unit === "kg" ? "text-fg" : "text-faint"}>
                 kg
               </Text>
-              <Text variant="heading" className="text-[18px] text-faint">
+              <Text variant="stat" className="text-faint">
                 {" / "}
               </Text>
-              <Text variant="heading" className="text-[18px]" style={{ color: unit === "lb" ? theme.fg : theme.faint }}>
+              <Text variant="stat" className={unit === "lb" ? "text-fg" : "text-faint"}>
                 lb
               </Text>
             </Text>
-            <Text variant="eyebrow" className="mt-0.5 text-muted">
+            <Text variant="eyebrow" className="mt-0.5" numberOfLines={1}>
               {t("session.units")}
             </Text>
           </Pressable>
@@ -134,12 +140,12 @@ function SessionBody({ onFinish }: { onFinish: () => void }) {
                 accessibilityRole="tab"
                 accessibilityState={{ selected: current }}
                 testID={`strip-${i}`}
-                className={`h-11 min-w-[44px] items-center justify-center rounded-full px-3 ${current ? "bg-ink" : done ? "bg-accent" : "border border-line bg-surface"}`}
+                className={`h-11 min-w-[44px] items-center justify-center rounded-full px-3 border ${current ? "border-ink bg-ink" : done ? "border-accent bg-accent" : "border-line bg-surface"}`}
               >
                 {done && !current ? (
-                  <Icon name="check" size={16} strokeWidth={3} color={theme.onAccent} />
+                  <Icon name="check" size={16} strokeWidth={3} color="onAccent" />
                 ) : (
-                  <Text variant="label" style={{ color: current ? theme.onInk : theme.fg }}>
+                  <Text variant="label" tabular className={current ? "text-on-ink" : "text-muted"}>
                     {num(i + 1)}
                   </Text>
                 )}
@@ -152,8 +158,8 @@ function SessionBody({ onFinish }: { onFinish: () => void }) {
 
         {/* Prev / next */}
         <View className="flex-row gap-2">
-          <Button label={t("mobile.session.prev")} variant="ghost" className="flex-1" disabled={index === 0} onPress={() => goTo(index - 1)} testID="prev-exercise" icon={rtl ? "chevronRight" : "chevronLeft"} />
-          <Button label={t("mobile.session.next")} variant="ghost" className="flex-1" disabled={index >= active.exercises.length - 1} onPress={() => goTo(index + 1)} testID="next-exercise" />
+          <Button label={t("mobile.session.prev")} variant="ghost" className="flex-1" disabled={index === 0} onPress={() => goTo(index - 1)} testID="prev-exercise" icon="chevronLeft" />
+          <Button label={t("mobile.session.next")} variant="ghost" className="flex-1" disabled={index >= active.exercises.length - 1} onPress={() => goTo(index + 1)} testID="next-exercise" iconEnd="chevronRight" />
         </View>
 
         {allDone(active) ? (
@@ -171,23 +177,16 @@ function SessionBody({ onFinish }: { onFinish: () => void }) {
   );
 }
 
-function Stat({ label, value, testID }: { label: string; value: string; testID?: string }) {
-  return (
-    <View className="flex-1 rounded-2xl border border-line bg-surface px-3 py-3">
-      <Text variant="heading" className="text-[18px]" testID={testID} style={{ writingDirection: "ltr" }}>
-        {value}
-      </Text>
-      <Text variant="eyebrow" className="mt-0.5 text-muted" numberOfLines={1}>
-        {label}
-      </Text>
-    </View>
-  );
-}
-
 function ExerciseCard({ ae, index, total }: { ae: ActiveExercise; index: number; total: number }) {
   const t = useT();
   const num = useNum();
   const exName = useExerciseName();
+  const theme = useTheme();
+  // On small phones the columns tighten so that "Previous" stays readable.
+  const compact = useWindowDimensions().width < 360;
+  const col = compact ? { gap: 4, set: 34, weight: 60, reps: 50 } : { gap: 8, set: 44, weight: 72, reps: 60 };
+  const rtl = useIsRTL();
+  const input = { ...textStyle("body", rtl, "500"), lineHeight: undefined, fontSize: 16, color: theme.fg, writingDirection: "ltr" as const, paddingVertical: 0 };
   const unit = useSessionStore((s) => s.unit);
   const previous = useSessionStore((s) => s.previous[ae.ex.id]);
   const { updateSet, toggleDone, addSet, removeLastSet } = useSessionStore.getState();
@@ -195,36 +194,36 @@ function ExerciseCard({ ae, index, total }: { ae: ActiveExercise; index: number;
   const open = () => router.push({ pathname: "/exercise/[id]", params: { id: ae.ex.id, session: String(index) } });
 
   return (
-    <Card className="gap-4 p-4" testID="exercise-card">
+    <Card className="gap-4 p-3" style={{ borderColor: alpha(theme.accent, 0.5), boxShadow: shadows(theme).glow }} testID="exercise-card">
       <View className="flex-row items-center gap-3">
         <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={t("session.howTo")}>
-          <ExerciseImage id={ae.ex.id} size={76} live />
+          <ExerciseImage id={ae.ex.id} size={64} live />
         </Pressable>
         <View className="flex-1 gap-0.5">
           <Text variant="eyebrow">{t("mobile.session.exerciseOf", { n: num(index + 1), total: num(total) })}</Text>
-          <Text variant="heading" numberOfLines={2} testID="current-exercise">
+          <Text weight="500" variant="body" numberOfLines={2} style={{ fontSize: 16 }} testID="current-exercise">
             {name}
           </Text>
           <Text variant="small" numberOfLines={2}>
             {t("session.meta", { muscle: muscleLabel(ae.ex.focus), equipment: equipmentLabel(ae.ex.equipment), reps: ae.ex.reps, rest: formatRest(ae.ex.rest) })}
           </Text>
         </View>
-        <IconButton icon="info" label={t("session.howTo")} tone="plain" onPress={open} />
+        <IconButton icon="info" label={t("session.howTo")} tone="muted" onPress={open} />
       </View>
 
       <View className="gap-1.5">
-        <View className="flex-row items-center gap-2 px-1">
+        <View className="flex-row items-center px-1" style={{ gap: col.gap }}>
           {/* Wide enough for "SÉRIE" and "المجموعة": Android breaks a single word that doesn't fit mid-word. */}
-          <Text variant="eyebrow" className="w-11 text-center text-faint" numberOfLines={1}>
+          <Text variant="eyebrow" className="text-center text-faint" numberOfLines={1} style={{ width: col.set, fontSize: 10, letterSpacing: compact || rtl ? 0 : 1.5 }}>
             {t("session.set")}
           </Text>
-          <Text variant="eyebrow" className="flex-1 text-faint">
+          <Text variant="eyebrow" className="flex-1 text-faint" numberOfLines={1} style={{ fontSize: 10 }}>
             {t("session.previous")}
           </Text>
-          <Text variant="eyebrow" className="w-[72px] text-center text-faint">
+          <Text variant="eyebrow" className="text-center text-faint" numberOfLines={1} style={{ width: col.weight, fontSize: 10 }}>
             {unit}
           </Text>
-          <Text variant="eyebrow" className="w-[60px] text-center text-faint">
+          <Text variant="eyebrow" className="text-center text-faint" numberOfLines={1} style={{ width: col.reps, fontSize: 10 }}>
             {t("session.repsCol")}
           </Text>
           <View className="w-11" />
@@ -232,8 +231,8 @@ function ExerciseCard({ ae, index, total }: { ae: ActiveExercise; index: number;
         {ae.sets.map((s, j) => {
           const prev = previous?.[j];
           return (
-            <View key={j} className={`flex-row items-center gap-2 rounded-2xl px-1 py-1 ${s.done ? "bg-accent/10" : ""}`} testID={`set-${j}`}>
-              <Text variant="label" className="w-11 text-center text-muted">
+            <View key={j} className={`flex-row items-center rounded-2xl px-1 py-1 ${s.done ? "bg-accent/10" : ""}`} style={{ gap: col.gap }} testID={`set-${j}`}>
+              <Text variant="label" tabular className="text-center text-muted" style={{ width: col.set }}>
                 {num(j + 1)}
               </Text>
               <Text variant="small" className="flex-1 text-faint" numberOfLines={1} style={{ writingDirection: "ltr" }} testID={`previous-${j}`}>
@@ -249,8 +248,9 @@ function ExerciseCard({ ae, index, total }: { ae: ActiveExercise; index: number;
                 maxLength={6}
                 accessibilityLabel={t("session.weightOf", { n: j + 1 })}
                 testID={`weight-${j}`}
-                className="h-11 w-[72px] rounded-xl border border-line bg-sunken text-center text-[16px] font-semibold text-fg"
-                style={{ writingDirection: "ltr" }}
+                className="h-11 rounded-xl border border-line bg-sunken text-center"
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[input, { width: col.weight }]}
               />
               <TextInput
                 value={s.reps}
@@ -262,8 +262,9 @@ function ExerciseCard({ ae, index, total }: { ae: ActiveExercise; index: number;
                 maxLength={3}
                 accessibilityLabel={t("session.repsOf", { n: j + 1 })}
                 testID={`reps-${j}`}
-                className="h-11 w-[60px] rounded-xl border border-line bg-sunken text-center text-[16px] font-semibold text-fg"
-                style={{ writingDirection: "ltr" }}
+                className="h-11 rounded-xl border border-line bg-sunken text-center"
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[input, { width: col.reps }]}
               />
               <Pressable
                 onPress={() => {
@@ -278,7 +279,7 @@ function ExerciseCard({ ae, index, total }: { ae: ActiveExercise; index: number;
                 testID={`done-${j}`}
                 className={`h-11 w-11 items-center justify-center rounded-xl active:opacity-70 ${s.done ? "bg-accent" : "bg-raised"}`}
               >
-                <Icon name="check" size={18} strokeWidth={3} color={s.done ? theme.onAccent : theme.faint} />
+                <Icon name="check" size={18} strokeWidth={3} color={s.done ? "onAccent" : "faint"} />
               </Pressable>
             </View>
           );
@@ -286,8 +287,8 @@ function ExerciseCard({ ae, index, total }: { ae: ActiveExercise; index: number;
       </View>
 
       <View className="flex-row gap-2">
-        <Button label={t("session.addSet")} icon="plus" variant="quiet" size="sm" className="flex-1" onPress={() => addSet(index)} testID="add-set" />
-        {ae.sets.length > 1 ? <IconButton icon="minus" label={t("session.removeLast")} onPress={() => removeLastSet(index)} testID="remove-set" /> : null}
+        <Button label={t("session.addSet")} icon="plus" variant="bare" size="sm" className="flex-1" onPress={() => addSet(index)} testID="add-set" />
+        {ae.sets.length > 1 ? <IconButton icon="minus" tone="muted" label={t("session.removeLast")} onPress={() => removeLastSet(index)} testID="remove-set" /> : null}
       </View>
     </Card>
   );

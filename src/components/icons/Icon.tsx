@@ -1,19 +1,21 @@
 import Svg, { Circle, Ellipse, Line, Path, Polygon, Polyline, Rect } from "react-native-svg";
-import { theme } from "@/theme/tokens";
+import { useTheme } from "@/theme/ThemeProvider";
+import type { ColorToken } from "@/theme/tokens";
 import { EQUIPMENT_ICONS, ICONS, type IconNode } from "./data";
 
 export type IconName = keyof typeof ICONS;
 
 const TAGS = { path: Path, circle: Circle, rect: Rect, line: Line, ellipse: Ellipse, polyline: Polyline, polygon: Polygon };
 
-function Glyph({ nodes, size, color, strokeWidth, fill, flip }: { nodes: IconNode; size: number; color: string; strokeWidth: number; fill?: string; flip?: boolean }) {
+function Glyph({ nodes, size, color, strokeWidth, filled, flip }: { nodes: IconNode; size: number; color: ColorToken; strokeWidth: number; filled?: boolean; flip?: boolean }) {
+  const stroke = useTheme()[color];
   return (
     <Svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill={fill ?? "none"}
-      stroke={color}
+      fill={filled ? stroke : "none"}
+      stroke={stroke}
       strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -30,19 +32,20 @@ function Glyph({ nodes, size, color, strokeWidth, fill, flip }: { nodes: IconNod
 interface IconProps {
   name: IconName;
   size?: number;
-  color?: string;
+  color?: ColorToken;
   strokeWidth?: number;
-  fill?: string;
-  /** Mirror horizontally (directional icons in right-to-left layouts). */
+  /** Solid instead of outlined. */
+  filled?: boolean;
+  /** Mirror horizontally. Only for icons that point along the reading direction (arrows). */
   flip?: boolean;
 }
 
 /** Lucide icon, rendered natively with react-native-svg. */
-export function Icon({ name, size = 20, color = theme.fg, strokeWidth = 2, fill, flip }: IconProps) {
-  return <Glyph nodes={ICONS[name] as IconNode} size={size} color={color} strokeWidth={strokeWidth} fill={fill} flip={flip} />;
+export function Icon({ name, size = 20, color = "fg", strokeWidth = 2, filled, flip }: IconProps) {
+  return <Glyph nodes={ICONS[name] as IconNode} size={size} color={color} strokeWidth={strokeWidth} filled={filled} flip={flip} />;
 }
 
 /** Equipment pictogram, same drawings as the web app. */
-export function EquipmentIcon({ kind, size = 24, color = theme.fg }: { kind: string; size?: number; color?: string }) {
+export function EquipmentIcon({ kind, size = 24, color = "fg" }: { kind: string; size?: number; color?: ColorToken }) {
   return <Glyph nodes={EQUIPMENT_ICONS[kind] ?? EQUIPMENT_ICONS.other} size={size} color={color} strokeWidth={1.75} />;
 }

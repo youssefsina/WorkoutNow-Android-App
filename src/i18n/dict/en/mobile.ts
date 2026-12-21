@@ -9,6 +9,7 @@ const mobile = {
     splits: { body: "{count} proven weekly splits will turn any day into today's workout." },
     log: { body: "Workouts you log are saved on this phone first and never need an account.", sessions: "Logged workouts", pending: "Waiting to sync" },
     me: { body: "Goal, profile and body weight come next. Everything stays on this device unless you choose to sync.", language: "Language", version: "Version {v}" },
+    header: { lightSoon: "Light theme is coming in a later update.", linkFailed: "Couldn't open the link." },
     flow: {
       stepOf: "Step {n} of 3",
       matching: { one: "{count} exercise matches", other: "{count} exercises match" },

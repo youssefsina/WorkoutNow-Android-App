@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, View } from "react-native";
 import { ExerciseImage } from "@/components/ExerciseImage";
 import { Icon } from "@/components/icons/Icon";
 import { toast } from "@/components/Toast";
-import { Button, IconButton } from "@/components/ui/Button";
+import { Button, IconButton, Tag } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
@@ -19,7 +19,7 @@ import { useT } from "@/hooks/useT";
 import { useLogStore } from "@/stores/log";
 import { useSessionStore } from "@/stores/session";
 import { useTrainStore } from "@/stores/train";
-import { theme } from "@/theme/tokens";
+import { useTheme } from "@/theme/ThemeProvider";
 
 type Load = { state: "loading" } | { state: "ready"; ex: ExerciseRecord } | { state: "missing" } | { state: "error"; message: string };
 
@@ -29,6 +29,7 @@ type Load = { state: "loading" } | { state: "ready"; ex: ExerciseRecord } | { st
  */
 export function ExerciseScreen() {
   const t = useT();
+  const theme = useTheme();
   const locale = useLocale();
   const exName = useExerciseName();
   const params = useLocalSearchParams<{ id: string; slot?: string; session?: string }>();
@@ -73,10 +74,10 @@ export function ExerciseScreen() {
             accessibilityRole="button"
             accessibilityState={{ selected: favorite }}
             testID="favorite"
-            className={`flex-row items-center gap-2 rounded-full px-4 py-2.5 ${favorite ? "bg-ember/15" : "bg-raised"}`}
+            className={`flex-row items-center gap-2 rounded-full border px-4 py-2.5 ${favorite ? "border-transparent bg-ember/15" : "border-line"}`}
           >
-            <Icon name="heart" size={16} color={favorite ? theme.ember : theme.fg} fill={favorite ? theme.ember : undefined} />
-            <Text variant="label" style={{ color: favorite ? theme.ember : theme.fg }}>
+            <Icon name="heart" size={14} color={favorite ? "ember" : "muted"} filled={favorite} />
+            <Text variant="label" className={favorite ? "text-ember" : "text-muted"} style={{ fontSize: 13 }}>
               {favorite ? t("exercise.saved") : t("exercise.save")}
             </Text>
           </Pressable>
@@ -89,13 +90,13 @@ export function ExerciseScreen() {
         </View>
       ) : load.state === "missing" ? (
         <Card className="items-center py-10">
-          <Text variant="muted" className="text-center">
+          <Text variant="lead" className="text-center">
             {t("mobile.exercise.notFound")}
           </Text>
         </Card>
       ) : load.state === "error" ? (
         <Card className="items-center gap-4 py-10">
-          <Text variant="muted" className="text-center">
+          <Text variant="lead" className="text-center">
             {load.message}
           </Text>
           <Button label={t("common.tryAgain")} onPress={() => setAttempt((a) => a + 1)} />
@@ -113,11 +114,7 @@ export function ExerciseScreen() {
             </Text>
             <View className="flex-row flex-wrap gap-2">
               {[equipmentLabel(load.ex.equipment), t(`mechanic.${load.ex.mechanic}`), t(`level.${load.ex.level}`)].map((x) => (
-                <View key={x} className="rounded-full bg-raised px-3 py-1">
-                  <Text variant="small" className="text-fg">
-                    {x}
-                  </Text>
-                </View>
+                <Tag key={x} label={x} />
               ))}
             </View>
           </View>
@@ -131,8 +128,8 @@ export function ExerciseScreen() {
                   [t("exercise.rest"), formatRest(prescription.rest)],
                 ].map(([k, v]) => (
                   <View key={k} className="flex-1 items-center">
-                    <Text variant="title">{v}</Text>
-                    <Text variant="eyebrow" className="mt-1 text-muted">
+                    <Text variant="stat" tabular>{v}</Text>
+                    <Text variant="eyebrow" className="mt-0.5">
                       {k}
                     </Text>
                   </View>
@@ -143,13 +140,13 @@ export function ExerciseScreen() {
           ) : null}
 
           <Card className="gap-2">
-            <Text variant="eyebrow" className="text-muted">
+            <Text variant="eyebrow">
               {t("exercise.primary")}
             </Text>
             <Text variant="body">{load.ex.primary.map(muscleLabel).join(" · ")}</Text>
             {load.ex.secondary.length ? (
               <>
-                <Text variant="eyebrow" className="mt-2 text-muted">
+                <Text variant="eyebrow" className="mt-2">
                   {t("exercise.secondary")}
                 </Text>
                 <Text variant="body">{load.ex.secondary.map(muscleLabel).join(" · ")}</Text>
@@ -162,8 +159,8 @@ export function ExerciseScreen() {
               <Text variant="heading">{t("exercise.how")}</Text>
               {load.ex.instructions.map((step, i) => (
                 <View key={i} className="flex-row gap-3">
-                  <View className="h-7 w-7 items-center justify-center rounded-full bg-raised">
-                    <Text variant="label">{i + 1}</Text>
+                  <View className="h-6 w-6 items-center justify-center rounded-full bg-raised">
+                    <Text weight="600" variant="small" tabular>{i + 1}</Text>
                   </View>
                   <Text variant="body" className="flex-1">
                     {step}
@@ -177,7 +174,7 @@ export function ExerciseScreen() {
             <View className="gap-3" testID="alternatives">
               <Text variant="heading">{t("exercise.alternatives")}</Text>
               {alternatives.length === 0 ? (
-                <Text variant="muted">{t("exercise.noAlternatives")}</Text>
+                <Text variant="lead">{t("exercise.noAlternatives")}</Text>
               ) : (
                 alternatives.map((alt) => (
                   <View key={alt.id} className="flex-row items-center gap-3 rounded-3xl border border-line bg-surface p-2.5">
