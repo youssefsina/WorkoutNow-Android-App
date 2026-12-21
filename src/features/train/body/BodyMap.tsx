@@ -20,35 +20,45 @@ const Figure = memo(function Figure({ side, selected, counts, onToggle, label }:
   const data = side === "front" ? FRONT : BACK;
   return (
     <View className="flex-1 items-center">
-      <Svg viewBox={BODY_VIEWBOX} width="100%" style={{ aspectRatio: 660.46 / 1206.46 }} accessibilityLabel={label}>
-        {Object.entries(data.regions).map(([region, paths]) => {
-          const muscle = regionToMuscle(side, region);
-          if (!muscle) return null;
-          const on = selected.includes(muscle);
-          const available = (counts[muscle] ?? 0) > 0;
-          const fill = on ? theme.accent : available ? "rgba(245,245,243,0.16)" : "rgba(245,245,243,0.05)";
-          return (
-            <G
-              key={region}
-              fill={fill}
-              onPress={available || on ? () => onToggle(muscle) : undefined}
-              accessibilityRole="button"
-              accessibilityLabel={muscleLabel(muscle)}
-              accessibilityState={{ selected: on, disabled: !available && !on }}
-              testID={`body-${side}-${region}`}
-            >
-              {paths.map((d, i) => (
+      <View style={{ width: "100%", aspectRatio: 660.46 / 1206.46 }}>
+        <Svg viewBox={BODY_VIEWBOX} width="100%" height="100%" accessibilityLabel={label}>
+          {Object.entries(data.regions).map(([region, paths]) => {
+            const muscle = regionToMuscle(side, region);
+            if (!muscle) return null;
+            const on = selected.includes(muscle);
+            const available = (counts[muscle] ?? 0) > 0;
+            const fill = on ? theme.accent : available ? "rgba(245,245,243,0.16)" : "rgba(245,245,243,0.05)";
+            return (
+              <G
+                key={region}
+                fill={fill}
+                onPress={available || on ? () => onToggle(muscle) : undefined}
+                accessibilityRole="button"
+                accessibilityLabel={muscleLabel(muscle)}
+                accessibilityState={{ selected: on, disabled: !available && !on }}
+                testID={`body-${side}-${region}`}
+              >
+                {paths.map((d, i) => (
+                  <Path key={i} d={d} />
+                ))}
+              </G>
+            );
+          })}
+        </Svg>
+        {/* The outlines get their own layer. Drawn inside the same Svg, they caught taps on Android
+            (react-native-svg hit-tests the closed outline paths despite fill="none" and
+            pointerEvents="none"), so the chest and quads could not be selected. A View with
+            pointerEvents="none" is ignored by touch. */}
+        <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
+          <Svg viewBox={BODY_VIEWBOX} width="100%" height="100%">
+            <G fill="none" stroke="rgba(245,245,243,0.22)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+              {data.outline.map((d, i) => (
                 <Path key={i} d={d} />
               ))}
             </G>
-          );
-        })}
-        <G fill="none" stroke="rgba(245,245,243,0.22)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" pointerEvents="none">
-          {data.outline.map((d, i) => (
-            <Path key={i} d={d} />
-          ))}
-        </G>
-      </Svg>
+          </Svg>
+        </View>
+      </View>
     </View>
   );
 });

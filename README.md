@@ -13,12 +13,13 @@
   <img alt="Android and iOS" src="https://img.shields.io/badge/Android_·_iOS-Expo_SDK_58-0A0A0B?style=flat-square" />
   <img alt="Works offline" src="https://img.shields.io/badge/works-offline-d6fb4b?style=flat-square" />
   <img alt="English, French, Arabic" src="https://img.shields.io/badge/EN_·_FR_·_AR-0A0A0B?style=flat-square" />
-  <img alt="Tests 104 passing" src="https://img.shields.io/badge/tests-104_passing-d6fb4b?style=flat-square" />
+  <img alt="Tests 107 passing" src="https://img.shields.io/badge/tests-107_passing-d6fb4b?style=flat-square" />
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0A0A0B?style=flat-square" />
 </p>
 
 <p align="center">
   <a href="#try-it-on-your-phone">Try it</a> ·
+  <a href="#screenshots">Screenshots</a> ·
   <a href="#features">Features</a> ·
   <a href="#roadmap">Roadmap</a> ·
   <a href="#for-developers">For developers</a> ·
@@ -31,7 +32,19 @@ WorkoutNow is a strength-training companion. Tell it what equipment you have and
 
 It is the native mobile version of the [WorkoutNow web app](https://workoutnow.vercel.app) ([source](https://github.com/youssefsina/WorkoutNow)), with the same workout logic, exercise library and translations. Everything runs and is stored **on your phone**, so it works in a basement gym with no signal.
 
-> **Status: in active development.** Training is complete: the three-step workout builder and the workout player work end to end. Cardio, Splits, Log history and the profile tab are next (see the [roadmap](#roadmap)). There is no Play Store release yet; you can run it today with Expo Go.
+> **Status: in active development.** Training is complete: the three-step workout builder and the workout player work end to end, and the Android release build has been tested on the Android emulator. Cardio, Splits, Log history and the profile tab are next (see the [roadmap](#roadmap)). There is no Play Store release yet: you can [build and install the APK](#install-the-apk) or run it with Expo Go.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/1-equipment.png" width="19%" alt="Step 1: choose your equipment" />
+  <img src="docs/screenshots/2-muscles.png" width="19%" alt="Step 2: tap the muscles to train on the body map" />
+  <img src="docs/screenshots/3-workout.png" width="19%" alt="Step 3: the generated workout, ready to customise" />
+  <img src="docs/screenshots/4-player.png" width="19%" alt="The workout player with a completed set and the rest timer" />
+  <img src="docs/screenshots/5-player-arabic.png" width="19%" alt="The workout player in Arabic, laid out right to left" />
+</p>
+
+<p align="center"><sub>Equipment · Muscles · Your workout · The workout player · The same player in Arabic. Release build on Android 17.</sub></p>
 
 ## How it works
 
@@ -71,7 +84,26 @@ It is the native mobile version of the [WorkoutNow web app](https://workoutnow.v
 
 ## Try it on your phone
 
-There is no store release yet. The quickest way to try the app is **Expo Go**, free on the [Play Store](https://play.google.com/store/apps/details?id=host.exp.exponent) and the App Store (a version that supports SDK 58).
+There is no store release yet. You can install the app from an APK you build yourself, or run it inside Expo Go.
+
+### Install the APK
+
+With [Android Studio](https://developer.android.com/studio) and Node.js 22.5 or newer installed:
+
+```bash
+git clone https://github.com/youssefsina/WorkoutNow-Android-App.git
+cd WorkoutNow-Android-App
+npm install
+npm run build:apk     # 10 to 20 minutes the first time, then about 7
+```
+
+This writes `build/workoutnow-0.1.0.apk` (about 56 MB). Install it on a phone connected over USB with `adb install -r build/workoutnow-0.1.0.apk`, or copy the file to the phone and open it (Android asks you to allow installing apps from that source). No Expo account is needed. The APK is signed with a development key, so it is for testing, not for the Play Store.
+
+The full guide, with emulator setup, cloud builds and troubleshooting, is in **[docs/ANDROID.md](docs/ANDROID.md)**.
+
+### Run it in Expo Go
+
+The quickest way to try the app without building it is **Expo Go**, free on the [Play Store](https://play.google.com/store/apps/details?id=host.exp.exponent) and the App Store (a version that supports SDK 58).
 
 You need [Node.js](https://nodejs.org) 22.5 or newer on your computer.
 
@@ -90,6 +122,7 @@ The first launch takes a moment while the exercise library is installed on the p
 
 - [x] **Foundation:** offline database, exercise library, the three languages, native navigation, the groundwork for sync.
 - [x] **Train:** the three-step builder, customisation, exercise guides and the workout player.
+- [x] **Android build:** a release APK built locally without an Expo account, EAS build profiles, minimal permissions, tested on the Android emulator.
 - [ ] **Cardio, Splits and Log:** heart-rate zone sessions with treadmill, bike and rower settings; weekly training splits; workout history and personal bests.
 - [ ] **Me:** goal, profile, daily targets, body-weight chart, PDF reports, light theme.
 - [ ] **Accounts (optional):** sign in to back up and sync across devices. The app will always work without an account.
@@ -117,7 +150,9 @@ There are no custom native modules: everything runs in Expo Go.
 | Command | What it does |
 | --- | --- |
 | `npm start` | Start the Expo dev server |
-| `npm run android` | Start and open on a connected Android device or emulator |
+| `npm run android` | Start and open in Expo Go on a connected Android device or emulator |
+| `npm run android:native` | Build the native debug app and run it on a connected device or emulator |
+| `npm run build:apk` | Build an installable release APK into `build/` ([guide](docs/ANDROID.md)) |
 | `npm run typecheck` | TypeScript in strict mode |
 | `npm run lint` | ESLint, zero warnings allowed |
 | `npm test` | Unit, integration and screen tests |
@@ -138,19 +173,24 @@ src/
 ├── stores/      Zustand stores
 ├── i18n/        English, French and Arabic
 └── data/        The bundled exercise library and its translations
+scripts/         APK build and dataset tools
+docs/            Architecture and the Android build guide
 ```
 
-The full technical write-up is in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**. It covers the database schema, migrations, seeding, the sync and conflict design, state, theming, right-to-left support, all test suites and the latest verification results.
+The full technical write-up is in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**, and building, installing and testing on Android is covered in **[docs/ANDROID.md](docs/ANDROID.md)**. It covers the database schema, migrations, seeding, the sync and conflict design, state, theming, right-to-left support, all test suites and the latest verification results.
 
 ### Quality
 
-Every change is checked with a strict typecheck, lint with zero warnings, **104 automated tests** and Expo Doctor. The tests run against a real SQLite engine with the network disabled. They cover:
+Every change is checked with a strict typecheck, lint with zero warnings, **107 automated tests** and Expo Doctor. The tests run against a real SQLite engine with the network disabled. They cover:
 
 - migrations and seeding;
 - sync conflict rules;
 - the workout generator;
 - surviving an app kill mid-workout;
-- tap-through tests of the Train flow, the exercise guide and the workout player, including French and Arabic.
+- tap-through tests of the Train flow, the exercise guide and the workout player, including French and Arabic;
+- the translations working without the `Intl` features that Android's JavaScript engine lacks.
+
+Each release build is also tested by hand on the Android emulator; what was covered, and what still needs a real phone, is listed in [docs/ANDROID.md](docs/ANDROID.md#tested-environment).
 
 ### Contributing
 

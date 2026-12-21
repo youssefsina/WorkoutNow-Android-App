@@ -25,6 +25,7 @@ How the app is built: data model, offline storage, the prepared sync design, sta
   - `expo-keep-awake`: stops the screen from locking during a workout.
 
   Icons are not a dependency: the 20 icons used are Lucide's SVG paths (ISC licence), copied into `src/components/icons/data.ts`. Vibration uses React Native's built-in API (the `VIBRATE` permission is declared for Android).
+- Phase 3 additions: `expo-symbols`, which Expo Router's native tabs require to draw the Material tab icons on Android (without it the release build stops at launch), and its required peer `expo-font`, declared directly as Expo Doctor asks (it was already installed through `expo`). Both are included in Expo Go.
 
 **Development:**
 - Tests: `jest`, `jest-expo`, `@testing-library/react-native`, `test-renderer`.
@@ -194,7 +195,7 @@ App identity is set in `app.json`:
 
 ## Testing and verification
 
-104 tests in 13 suites, all in Node with the network disabled. `jest.setup.ts` replaces `fetch` with a function that fails the test if anything tries to go online.
+107 tests in 14 suites, all in Node with the network disabled. `jest.setup.ts` replaces `fetch` with a function that fails the test if anything tries to go online.
 
 | Suite | Covers |
 | --- | --- |
@@ -207,8 +208,9 @@ App identity is set in `app.json`:
 | `core` | Ported logic: prescriptions, generator constraints and swaps, cardio zones and sessions, e1RM and bests, targets and BMI, splits, i18n coverage and locale choice |
 | `platform` | Env gating, UUIDs and day ids, chunked SecureStore storage |
 | `stores` | Boot to ready, boot failure, language persistence, write-through log actions |
-| `screens` | Placeholder screens render; language switching; boot error retry |
-| `workoutSession` | Catalog counts match the generator; workout titles; the player model: set pre-fill, target reps, add/remove sets, navigation, volume, finishing in kg and lb, validation |
+| `screens` | Placeholder screens render; language switching, and Arabic text aligned by layout direction rather than `textAlign`; boot error retry |
+| `hermes` | Plural rules match `Intl.PluralRules` for English, French and Arabic; the translations work with `Intl.PluralRules` and `Intl.ListFormat` removed, as on Android's Hermes engine |
+| `workoutSession` | Catalog counts match the generator; workout titles; the player model: set pre-fill (also while typing one keystroke at a time), target reps, add/remove sets, navigation, volume, finishing in kg and lb, validation |
 | `phase2Stores` | Train store (errors, generation, goal and count rebuilds, swap, alternatives, replace, reorder, remove); session store (rest timer, auto-advance, finish to SQLite and the sync queue with records, pounds, discard); **an unfinished workout and the Train flow restored after the app is killed** (real database file); damaged saved state ignored |
 | `phase2Screens` | The whole Train flow by taps, in English and Arabic; resume and replace prompts; exercise detail in French with instructions, favourite and swapping in an alternative; unknown exercise; the player: previous values, inputs, pre-fill, ticking, volume, rest timer, sets, navigation, units, finish with records, empty and discard; rest countdown beeps and the end signal, and no beep for a rest that ended in the background |
 
@@ -234,21 +236,38 @@ App identity is set in `app.json`:
 | `npm run bundle:android` | Pass: 1,783 modules, 6.5 MB Hermes bytecode; new screens, French and Arabic strings and both beep files confirmed in the export |
 | `npm run data:manifest -- --check` | Pass |
 
+### Phase 3 results (21 Dec 2026)
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Pass, 0 errors (strict) |
+| `npm run lint` | Pass, 0 errors, 0 warnings |
+| `npm test` | Pass, 107 of 107 tests in 14 suites |
+| `npx expo-doctor` | Pass, 20 of 20 checks |
+| `npm run data:manifest -- --check` | Pass |
+| `npm run build:apk` | Pass from a clean prebuild in 7 minutes: `build/workoutnow-0.1.0.apk`, 56 MB, release build signed with the debug key (signature v2 verified), `arm64-v8a` and `armeabi-v7a`, min SDK 24, target SDK 36, six install-time permissions and no runtime permissions |
+| Emulator, Android 17 | Installed and tested by hand; see [ANDROID.md](ANDROID.md#tested-environment) |
+
+Bugs found on the emulator and fixed in Phase 3. None of them showed up in Jest, which runs on Node rather than on Android:
+
+- The app stopped at launch: Hermes has no `Intl.PluralRules`. Plurals now use CLDR rules in `src/i18n/plural.ts`, checked against Node's `Intl` in the `hermes` suite.
+- The app stopped at launch: the native tabs needed `expo-symbols` for their Android icons.
+- A light-grey band behind the status bar on the tab screens. `Screen` now paints the area that the safe-area view insets away from.
+- The chest and quads could not be selected on the body map: the outline paths caught the taps. The outlines now sit in their own layer that ignores touch.
+- Arabic text was aligned to the left wherever it took the full width. `Text` set `textAlign: "right"`, which React Native reads as "end" inside a right-to-left layout.
+- Typing a weight copied only the first keystroke into the later sets ("1" instead of "12.5").
+- The photo of the next exercise in the player could stay blank: alternating the two frames restarted a download that had not finished. Frames now alternate only once both are cached.
+- The keyboard stayed open over the rest timer after a set was ticked, and came back when the app was resumed.
+- The "Set" column header broke mid-word in French and Arabic.
+
+`scripts/build-apk.sh` also restores `package.json` if prebuild fails, since prebuild rewrites its `android` and `ios` scripts.
+
 ### Pending manual verification
 
-These need a physical device and were not run:
+The Phase 3 release APK was tested by hand on an Android 17 emulator; [docs/ANDROID.md](ANDROID.md#tested-environment) lists what was covered. These still need a physical device:
 
-- [ ] Launch in Expo Go on an Android phone. Check the splash screen, first-launch seeding time, the native tab bar colours and Material icons, and the language switch.
-- [ ] Offline cold start on device: enable airplane mode, force-quit, relaunch, and confirm the app opens with all data.
-- [ ] Persistence across force-quit and phone restart.
-- [ ] Launch on iOS in Expo Go: SF Symbols tab icons, and Liquid Glass on iOS 26.
-- [ ] Standalone build (`eas build`): adaptive and monochrome icons, splash screen, and an offline cold start without the Expo Go dev server.
-- [ ] Phase 2 on a phone:
-  - the whole Train flow by touch, including the body map;
-  - the Train action bar sits just above the tab bar on Android and iOS;
-  - the number keyboards and keyboard avoidance in the set table;
-  - rest beeps (with music playing, and with the ringer silenced on iOS, where they are muted by design) and vibration;
-  - the screen staying on;
-  - killing the app mid-workout and resuming;
-  - the Arabic layout;
-  - exercise photos, which are loaded online and then cached by the phone. Offline, a placeholder is shown for any photo not yet seen.
+- [ ] Rest-timer sound (the emulator had no audio), with music playing, and with the ringer silenced on iOS, where the beeps are muted by design.
+- [ ] How the vibrations feel (Android recorded them on the emulator).
+- [ ] The screen staying on during a long workout.
+- [ ] A 32-bit (`armeabi-v7a`) phone; phones with a camera cutout, three-button navigation, a small screen or a large font size.
+- [ ] iOS: Expo Go and a standalone build, SF Symbols tab icons, Liquid Glass on iOS 26, the Arabic layout.
