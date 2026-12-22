@@ -1,5 +1,6 @@
 import { Pressable, View } from "react-native";
 import { Icon } from "./icons/Icon";
+import { saveFailed } from "./Toast";
 import { Text } from "./ui/Text";
 import { LANGUAGES, dirOf, type Locale } from "@/i18n";
 import { useAppStore } from "@/stores/app";
@@ -8,7 +9,10 @@ import { useAppStore } from "@/stores/app";
 export function LanguageOptions({ onPicked, testIDPrefix = "lang" }: { onPicked?: () => void; testIDPrefix?: string }) {
   const locale = useAppStore((s) => s.locale);
   const pick = (l: Locale) => {
-    void useAppStore.getState().setLocale(l);
+    useAppStore
+      .getState()
+      .setLocale(l)
+      .catch(saveFailed);
     onPicked?.();
   };
   return (

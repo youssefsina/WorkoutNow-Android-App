@@ -11,7 +11,7 @@ export function ResumeCard({ label, onPress, testID }: { label: string; onPress:
   return (
     <Pressable onPress={onPress} accessibilityRole="button" testID={testID} className="min-h-[48px] flex-row items-center gap-3 rounded-2xl bg-accent px-4 py-3 active:opacity-90">
       <View className="h-2.5 w-2.5 rounded-full bg-on-accent" />
-      <Text variant="label" className="flex-1 text-on-accent" numberOfLines={2}>
+      <Text variant="label" className="flex-1 text-on-accent">
         {label}
       </Text>
       <Text weight="600" variant="label" className="text-on-accent">

@@ -1,15 +1,18 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo } from "react";
-import { Alert, BackHandler, useWindowDimensions, View } from "react-native";
+import { BackHandler, useWindowDimensions, View } from "react-native";
+import { confirm } from "@/components/Confirm";
 import { ResumeCard } from "@/components/ResumeCard";
+import { saveFailed } from "@/components/Toast";
 import { Button, IconButton } from "@/components/ui/Button";
 import { Screen } from "@/components/ui/Screen";
-import { Text } from "@/components/ui/Text";
+import { MAX_FONT_SCALE, Text } from "@/components/ui/Text";
 import { catalogCounts, exerciseCount, workoutTitle } from "@/core/catalog";
 import { EQUIPMENT, muscleLabel } from "@/core/muscles";
 import { estimateMinutes } from "@/core/training";
 import { useT } from "@/hooks/useT";
 import { fmtList } from "@/i18n";
+import { navigating, once, openScreen } from "@/lib/nav";
 import { useProfileStore } from "@/stores/profile";
 import { useSessionStore } from "@/stores/session";
 import { useTrainStore, type TrainStep } from "@/stores/train";
@@ -52,7 +55,7 @@ export function TrainScreen() {
 
   return (
     <Screen tab page={step} testID="screen-train" footer={<TrainFooter />}>
-      {active ? <ResumeCard label={t("train.inProgress", { title: active.title })} onPress={() => router.push("/session")} testID="resume-card" /> : null}
+      {active ? <ResumeCard label={t("train.inProgress", { title: active.title })} onPress={() => openScreen("/session")} testID="resume-card" /> : null}
       <TodayCard />
       <View className="gap-6 pb-2 pt-2">
         {/* Names the loaded split day: it can be another one than the card's. */}
@@ -86,7 +89,7 @@ function Tagline({ label }: { label: string }) {
   const theme = useTheme();
   return (
     <View className="flex-row items-center gap-2 self-center rounded-full border border-line bg-surface/60 px-3.5 py-1.5">
-      <View className="h-1.5 w-1.5 rounded-full bg-accent" style={{ boxShadow: `0px 0px 8px 0px ${theme.accent}` }} />
+      <View className="h-1.5 w-1.5 rounded-full bg-accent-strong" style={{ boxShadow: `0px 0px 8px 0px ${theme.accentStrong}` }} />
       <Text weight="500" variant="small">
         {label}
       </Text>
@@ -99,7 +102,9 @@ function TrainFooter() {
   const { step, equipment, muscles, workout, goal, title } = useTrainStore();
   const { setStep, build } = useTrainStore.getState();
   const theme = useTheme();
-  const narrow = useWindowDimensions().width < 360; // leave room for the summary
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = width < 360; // leave room for the summary
+  const crowded = width / Math.min(fontScale, MAX_FONT_SCALE) < 270; // no room for it at all
 
   let summary = "";
   let action: { label: string; onPress: () => void; disabled: boolean; testID: string };
@@ -111,27 +116,27 @@ function TrainFooter() {
     action = { label: t("train.bar.build"), onPress: () => build(), disabled: !muscles.length, testID: "build" };
   } else {
     const sets = workout.reduce((n, e) => n + e.sets, 0);
-    summary = workout.length ? `${t("train.bar.minutes", { count: estimateMinutes(workout) })} · ${t("common.sets", { count: sets })}` : "";
-    const start = async () => {
-      const go = async () => {
+    summary = workout.length ? [t("train.bar.minutes", { count: estimateMinutes(workout) }), ...(narrow ? [] : [t("common.sets", { count: sets })])].join(" · ") : "";
+    const go = () =>
+      once(async () => {
         await useSessionStore.getState().start(title ?? workoutTitle(muscles), goal, workout);
         router.push("/session");
-      };
+      }).catch(saveFailed);
+    const start = () => {
+      // The second half of a double tap: the workout it would replace is the one that just started.
+      if (navigating()) return;
       if (useSessionStore.getState().active) {
-        Alert.alert(t("mobile.flow.replaceTitle"), t("mobile.flow.replaceBody"), [
-          { text: t("common.cancel"), style: "cancel" },
-          { text: t("mobile.flow.replace"), style: "destructive", onPress: () => void go() },
-        ]);
-      } else await go();
+        confirm({ title: t("mobile.flow.replaceTitle"), body: t("mobile.flow.replaceBody"), action: t("mobile.flow.replace"), danger: true, onConfirm: () => void go() });
+      } else void go();
     };
-    action = { label: t("train.bar.start"), onPress: () => void start(), disabled: !workout.length, testID: "start-workout" };
+    action = { label: t("train.bar.start"), onPress: start, disabled: !workout.length, testID: "start-workout" };
   }
 
   return (
     <View className="w-full max-w-[576px] flex-row items-center gap-1 self-center rounded-full border border-line p-1.5" style={{ backgroundColor: theme.surface, boxShadow: shadows(theme).lift }}>
       <IconButton icon="arrowLeft" label={t("common.back")} tone="plain" size={44} iconSize={18} disabled={step === 0} onPress={() => setStep((step - 1) as TrainStep)} testID="step-back" />
       <Text weight="400" variant="label" className="flex-1 text-muted" numberOfLines={2} testID="footer-summary">
-        {summary}
+        {crowded ? "" : summary}
       </Text>
       <Button
         label={action.label}

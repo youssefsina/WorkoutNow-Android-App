@@ -1,4 +1,4 @@
-import { router, type Href } from "expo-router";
+import type { Href } from "expo-router";
 import { useMemo } from "react";
 import { Pressable, View } from "react-native";
 import { Icon, type IconName } from "@/components/icons/Icon";
@@ -15,6 +15,7 @@ import { Columns } from "@/features/cardio/parts";
 import { useIsRTL, useNum } from "@/hooks/useLocale";
 import { useNow } from "@/hooks/useNow";
 import { useT } from "@/hooks/useT";
+import { openScreen } from "@/lib/nav";
 import { useLogStore } from "@/stores/log";
 import { useSessionStore } from "@/stores/session";
 import { EmptyHistory } from "./Empty";
@@ -38,7 +39,7 @@ export function LogScreen() {
       {error ? (
         <Card className="items-center gap-4" testID="log-error">
           <Text variant="lead" className="text-center">
-            {error}
+            {t("mobile.error.load")}
           </Text>
           <Button label={t("common.tryAgain")} onPress={retry} testID="log-retry" />
         </Card>
@@ -108,7 +109,7 @@ function Total({ label, detail, value, unit, cardio, testID }: { label: string; 
         </Text>
       </View>
       <View className="flex-row flex-wrap items-baseline gap-x-1.5">
-        <Text variant="display" tabular maxFontSizeMultiplier={1.1} className={cardio ? "text-ember" : "text-fg"} testID={testID}>
+        <Text variant="display" tabular maxFontSizeMultiplier={1.1} className={cardio ? "text-ember-strong" : "text-fg"} testID={testID}>
           {value}
         </Text>
         <Text variant="heading" weight="400" className="text-muted" maxFontSizeMultiplier={1.1}>
@@ -134,7 +135,7 @@ function QuickLinks() {
 function QuickLink({ icon, label, detail, href, testID }: { icon: IconName; label: string; detail: string; href: Href; testID: string }) {
   const rtl = useIsRTL();
   return (
-    <Pressable onPress={() => router.push(href)} accessibilityRole="button" testID={testID} className="min-h-[72px] grow flex-row gap-2 rounded-3xl border border-line bg-surface/80 p-4 active:bg-raised">
+    <Pressable onPress={() => openScreen(href)} accessibilityRole="button" testID={testID} className="min-h-[72px] grow flex-row gap-2 rounded-3xl border border-line bg-surface/80 p-4 active:bg-raised">
       <View className="flex-1 gap-0.5">
         <Icon name={icon} size={18} color="muted" />
         <Text variant="label" className="pt-1.5">
@@ -161,7 +162,7 @@ function Recent({ today }: { today: Date }) {
         {t("mobile.log.recent")}
       </Text>
       {sessions.length ? sessions.slice(0, RECENT).map((s) => <SessionCard key={s.id} session={s} today={today} />) : <EmptyHistory />}
-      {total > RECENT ? <Button label={t("mobile.log.allHistory")} variant="ghost" onPress={() => router.push("/history")} testID="see-history" /> : null}
+      {total > RECENT ? <Button label={t("mobile.log.allHistory")} variant="ghost" onPress={() => openScreen("/history")} testID="see-history" /> : null}
     </View>
   );
 }

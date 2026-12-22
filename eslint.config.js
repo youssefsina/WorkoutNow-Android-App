@@ -10,7 +10,7 @@ module.exports = defineConfig([
   },
   {
     // Node-side files: build scripts, tool configs and Jest setup.
-    files: ["scripts/**/*.js", "*.config.js", "jest.setup.ts"],
+    files: ["scripts/**/*.js", "plugins/**/*.js", "*.config.js", "jest.setup.ts"],
     languageOptions: { globals: globals.node },
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },

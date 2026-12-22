@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
-import { Alert, TextInput, View } from "react-native";
+import { TextInput, View } from "react-native";
+import { confirm } from "@/components/Confirm";
 import { Icon } from "@/components/icons/Icon";
 import { toast } from "@/components/Toast";
 import { Button, IconButton } from "@/components/ui/Button";
@@ -119,7 +120,7 @@ export function WeightCard() {
       {verdict ? (
         <View className={`flex-row gap-2 rounded-2xl px-3.5 py-2.5 ${verdict === "onPace" ? "bg-z2/15" : "bg-z4/15"}`}>
           <View className="pt-0.5">
-            <Icon name={verdict === "onPace" ? "check" : "info"} size={15} color={verdict === "onPace" ? "z2" : "z4"} />
+            <Icon name={verdict === "onPace" ? "check" : "info"} size={15} color={verdict === "onPace" ? "z2Strong" : "z4Strong"} />
           </View>
           <Text variant="label" weight="400" className="flex-1" testID="weight-pace">
             {t(`me.weight_.${verdict}`)}
@@ -178,7 +179,7 @@ function LogForm({ weights }: { weights: WeightEntry[] }) {
       <View className="flex-row items-center gap-2">
         {/* An error takes the label's place: below the field, the keyboard would cover it. */}
         {error ? (
-          <Text variant="label" className="flex-1 text-ember" accessibilityLiveRegion="polite" testID="weight-error">
+          <Text variant="label" className="flex-1 text-ember-strong" accessibilityLiveRegion="polite" testID="weight-error">
             {t("mobile.cardio.range", { min, max })}
           </Text>
         ) : (
@@ -231,11 +232,14 @@ function History({ weights }: { weights: WeightEntry[] }) {
       toast(t("mobile.me.failed"));
     }
   };
-  const confirm = (w: WeightEntry) =>
-    Alert.alert(t("mobile.me.deleteTitle"), t("mobile.me.deleteBody", { weight: mass(w.kg), date: shortDate(w.date) }), [
-      { text: t("common.cancel"), style: "cancel" },
-      { text: t("mobile.log.delete"), style: "destructive", onPress: () => void remove(w.date) },
-    ]);
+  const askRemove = (w: WeightEntry) =>
+    confirm({
+      title: t("mobile.me.deleteTitle"),
+      body: t("mobile.me.deleteBody", { weight: mass(w.kg), date: shortDate(w.date) }),
+      action: t("mobile.log.delete"),
+      danger: true,
+      onConfirm: () => void remove(w.date),
+    });
 
   return (
     <View className="border-t border-line pt-3">
@@ -255,7 +259,7 @@ function History({ weights }: { weights: WeightEntry[] }) {
               </Text>
             ) : null}
           </View>
-          <IconButton icon="trash" label={`${t("me.weight_.delete")}, ${shortDate(w.date)}`} tone="muted" iconSize={16} onPress={() => confirm(w)} testID={`weight-${w.date}-delete`} />
+          <IconButton icon="trash" label={`${t("me.weight_.delete")}, ${shortDate(w.date)}`} tone="muted" iconSize={16} onPress={() => askRemove(w)} testID={`weight-${w.date}-delete`} />
         </View>
       ))}
       {count && count < rows.length ? <Button label={t("mobile.me.more")} variant="quiet" size="sm" className="mt-2" onPress={() => setCount(count + PAGE)} testID="weight-more" /> : null}

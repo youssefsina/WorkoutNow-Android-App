@@ -1,9 +1,9 @@
-import { router } from "expo-router";
 import { goalInfo, type ProfileGoal } from "@/core/profile";
+import { openScreen } from "@/lib/nav";
 import { useProfileStore } from "@/stores/profile";
 import { useTrainStore } from "@/stores/train";
 
-export const editProfile = () => router.push("/profile");
+export const editProfile = () => openScreen("/profile");
 
 /** The one goal of the app: daily targets, the cardio suggestion and the sets and reps in Train follow it. */
 export function chooseGoal(key: ProfileGoal) {

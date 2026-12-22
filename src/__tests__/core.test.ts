@@ -77,8 +77,13 @@ describe("i18n", () => {
   it("translates in English, French and Arabic with English fallback", () => {
     expect(translator("en")("nav.train")).toBe("Train");
     expect(translator("fr")("nav.train")).not.toBe("Train");
-    expect(translator("ar")("mobile.exercisesOffline", { count: 654 })).toContain("654");
+    expect(translator("ar")("common.exercises", { count: 654 })).toContain("654");
     expect(Object.keys(DICTS)).toEqual(["en", "fr", "ar"]);
+  });
+
+  it.each(["en", "fr", "ar"] as const)("calls the Train tab by its name in %s", (l) => {
+    const t = translator(l);
+    expect(t("me.following", { name: "PPL", days: 6 })).toContain(t("nav.train"));
   });
 
   it("has a text for every key used in the code", () => {

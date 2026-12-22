@@ -5,7 +5,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { alpha, type ColorToken } from "@/theme/tokens";
 
 /** Circular progress (0–1), starting at 12 o'clock, with optional centred content. */
-export function Ring({ value, size = 56, stroke = 4, color = "accent", children }: { value: number; size?: number; stroke?: number; color?: ColorToken; children?: ReactNode }) {
+export function Ring({ value, size = 56, stroke = 4, color = "accentStrong", children }: { value: number; size?: number; stroke?: number; color?: ColorToken; children?: ReactNode }) {
   const theme = useTheme();
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;

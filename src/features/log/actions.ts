@@ -1,6 +1,6 @@
 import { router, type Href } from "expo-router";
-import { Alert } from "react-native";
-import { toast } from "@/components/Toast";
+import { confirm } from "@/components/Confirm";
+import { saveFailed, toast } from "@/components/Toast";
 import type { FavoriteExercise, SessionHead } from "@/core/types";
 import { tr } from "@/i18n";
 import { isolate } from "@/i18n/bidi";
@@ -12,10 +12,13 @@ export const openTab = (href: Href) => (router.canDismiss() ? router.dismissTo(h
 
 /** Deletes one session, after asking. */
 export function confirmDelete(s: SessionHead) {
-  Alert.alert(tr("mobile.log.deleteTitle"), tr("mobile.log.deleteBody", { name: isolate(sessionName(s)), date: shortDate(s.completedAt) }), [
-    { text: tr("common.cancel"), style: "cancel" },
-    { text: tr("mobile.log.delete"), style: "destructive", onPress: () => remove(s.id) },
-  ]);
+  confirm({
+    title: tr("mobile.log.deleteTitle"),
+    body: tr("mobile.log.deleteBody", { name: isolate(sessionName(s)), date: shortDate(s.completedAt) }),
+    action: tr("mobile.log.delete"),
+    danger: true,
+    onConfirm: () => void remove(s.id),
+  });
 }
 
 async function remove(id: string) {
@@ -27,6 +30,10 @@ async function remove(id: string) {
 }
 
 export async function unsave(f: FavoriteExercise) {
-  await useLogStore.getState().removeFavorite(f.id);
-  toast(tr("mobile.log.unsaved"));
+  try {
+    await useLogStore.getState().removeFavorite(f.id);
+    toast(tr("mobile.log.unsaved"));
+  } catch (e) {
+    saveFailed(e);
+  }
 }

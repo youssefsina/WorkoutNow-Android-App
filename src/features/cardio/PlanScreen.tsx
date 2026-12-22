@@ -1,6 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
+import { confirm } from "@/components/Confirm";
 import { Icon } from "@/components/icons/Icon";
+import { saveFailed } from "@/components/Toast";
 import { Button, Chip, IconButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { NumberField } from "@/components/ui/NumberField";
@@ -14,12 +16,13 @@ import { LB_PER_KG } from "@/core/training";
 import { useKeyboardVisible } from "@/hooks/useKeyboardVisible";
 import { useT } from "@/hooks/useT";
 import { ltr } from "@/i18n/bidi";
+import { closeScreen, navigating, once } from "@/lib/nav";
 import { useCardioStore } from "@/stores/cardio";
 import { useProfileStore } from "@/stores/profile";
 import { useSessionStore } from "@/stores/session";
-import { BigValue, Columns, rangeText, SettingChips, useBlockTime, ZonePill, ZoneTimeline, zoneToken } from "./parts";
+import { BigValue, Columns, rangeText, SettingChips, useBlockTime, ZonePill, zoneText, ZoneTimeline } from "./parts";
 
-const close = () => (router.canGoBack() ? router.back() : router.replace("/cardio"));
+const close = () => closeScreen("/cardio");
 
 /** A protocol in full: length, machine, settings for every block, and how to stay in the zone. */
 export function PlanScreen() {
@@ -41,16 +44,15 @@ const usePlanMinutes = (session: CardioSession) => useProfileStore((s) => s.prof
 function StartButton({ session }: { session: CardioSession }) {
   const t = useT();
   const minutes = usePlanMinutes(session);
-  const go = async () => {
-    await useCardioStore.getState().prepare(session.id, minutes);
-    router.replace("/cardio-run");
-  };
+  const go = () =>
+    once(async () => {
+      await useCardioStore.getState().prepare(session.id, minutes);
+      router.replace("/cardio-run");
+    }).catch(saveFailed);
   const press = () => {
+    if (navigating()) return;
     if (!useCardioStore.getState().active?.startedAt) return void go();
-    Alert.alert(t("mobile.cardio.replaceTitle"), t("mobile.cardio.replaceBody"), [
-      { text: t("common.cancel"), style: "cancel" },
-      { text: t("mobile.flow.replace"), style: "destructive", onPress: () => void go() },
-    ]);
+    confirm({ title: t("mobile.cardio.replaceTitle"), body: t("mobile.cardio.replaceBody"), action: t("mobile.flow.replace"), danger: true, onConfirm: () => void go() });
   };
   return <Button label={t("cardio.startSession", { name: session.name })} variant="accent" size="lg" icon="play" onPress={press} testID="start-cardio" />;
 }
@@ -167,7 +169,7 @@ function Plan({ session }: { session: CardioSession }) {
             {setting.values.map((v) => (
               <BigValue key={v.label} label={v.label} value={ltr(v.value)} />
             ))}
-            {!estimated ? <BigValue label={t("cardio.heartRate")} value={rangeText(zoneRange(mainZone, profile.hrMax, profile.restingHr))} color={zoneToken(main.zone)} /> : null}
+            {!estimated ? <BigValue label={t("cardio.heartRate")} value={rangeText(zoneRange(mainZone, profile.hrMax, profile.restingHr))} color={zoneText(main.zone)} /> : null}
           </View>
           {setting.note ? <Text variant="small">{setting.note}</Text> : null}
         </Card>
@@ -203,7 +205,7 @@ function Plan({ session }: { session: CardioSession }) {
         <Text variant="eyebrow">{t("cardio.stayInZone", { n: mainZone.z })}</Text>
         {mainZone.cues.map((c) => (
           <View key={c} className="flex-row gap-2">
-            <Icon name="check" size={16} color={zoneToken(main.zone)} />
+            <Icon name="check" size={16} color={zoneText(main.zone)} />
             <Text variant="label" weight="400" className="flex-1">
               {c}
             </Text>

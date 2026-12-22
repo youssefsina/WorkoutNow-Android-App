@@ -30,7 +30,7 @@ export function HistoryScreen() {
         onEndReached={() => void loadOlder()}
         onEndReachedThreshold={0.6}
         ListEmptyComponent={EmptyHistory}
-        ListFooterComponent={sessions.length < total ? <ActivityIndicator color={theme.accent} style={{ paddingVertical: 16 }} /> : undefined}
+        ListFooterComponent={sessions.length < total ? <ActivityIndicator color={theme.accentStrong} style={{ paddingVertical: 16 }} /> : undefined}
         testID="history-list"
       />
     </SubScreen>

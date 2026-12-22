@@ -23,8 +23,16 @@ export function persistSlice<S, P>(
     const value = pick(s);
     const json = JSON.stringify(value);
     if (json === last) return;
+    const stored = last;
     last = json;
-    await repos().settings.set(key, value);
+    try {
+      await repos().settings.set(key, value);
+    } catch (e) {
+      // Still unsaved: the next change, or leaving the app, tries again.
+      if (last === json) last = stored;
+      pending.add(write);
+      throw e;
+    }
   };
   const unsubscribe = store.subscribe((s) => {
     if (!enabled(s)) return;
@@ -35,6 +43,8 @@ export function persistSlice<S, P>(
   });
   return {
     flush: write,
+    /** `flush` for changes that are safe in memory: a failure is retried, not reported. */
+    save: () => write().catch(() => {}),
     /** Marks a value as already stored (after hydrating), so it isn't written back. */
     markSaved: (value: P) => {
       last = JSON.stringify(value);

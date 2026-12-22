@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, View } from "react-native";
 import { Button, IconButton } from "@/components/ui/Button";
@@ -15,10 +14,11 @@ import type { WeightUnit } from "@/core/workoutSession";
 import { Columns } from "@/features/cardio/parts";
 import { useT } from "@/hooks/useT";
 import { useTight } from "@/hooks/useTight";
+import { closeScreen } from "@/lib/nav";
 import { useProfileStore } from "@/stores/profile";
 import { useSessionStore } from "@/stores/session";
 
-const close = () => (router.canGoBack() ? router.back() : router.replace("/me"));
+const close = () => closeScreen("/me");
 
 /** Days per week the web offers. */
 const DAYS = [2, 3, 4, 5, 6];

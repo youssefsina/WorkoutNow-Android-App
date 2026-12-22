@@ -3,8 +3,7 @@ import type en from "../en/mobile";
 
 const mobile: Shape<typeof en> = {
   mobile: {
-    exercisesOffline: "{count} exercices disponibles hors ligne",
-    train: { body: "Le parcours en trois étapes — équipement, muscles, séance — arrive dans la prochaine phase. Toute la bibliothèque d'exercices est déjà sur votre téléphone." },
+    labelled: "{label} : {value}",
     cardio: {
       mode: { work: "Effort", rest: "Repos" },
       blockOf: "Bloc {n} sur {total}",
@@ -134,24 +133,19 @@ const mobile: Shape<typeof en> = {
       calories: "Calories estimées",
       zones: "Temps par zone",
     },
-    header: { lightSoon: "Le thème clair arrivera dans une prochaine mise à jour.", linkFailed: "Impossible d'ouvrir le lien." },
+    header: { toLight: "Passer au thème clair", toDark: "Passer au thème sombre", linkFailed: "Impossible d'ouvrir le lien." },
     flow: {
       stepOf: "Étape {n} sur 3",
       matching: { one: "{count} exercice correspond", other: "{count} exercices correspondent" },
-      pickEquipment: "Choisissez au moins un équipement.",
-      pickMuscles: "Choisissez au moins un muscle.",
       replaceTitle: "Remplacer la séance en cours ?",
       replaceBody: "Les séries que vous y avez enregistrées seront perdues.",
       replace: "Remplacer",
-      editMuscles: "Changer les muscles",
-      startOver: "Recommencer",
       swapped: "Remplacé par {name}",
     },
     exercise: {
       notFound: "Cet exercice n'est pas dans la bibliothèque.",
       useThis: "Choisir celui-ci",
       photosOffline: "Les photos se chargent une fois en ligne, puis restent sur votre téléphone.",
-      current: "Dans votre séance",
     },
     session: {
       exerciseOf: "Exercice {n} sur {total}",
@@ -164,9 +158,8 @@ const mobile: Shape<typeof en> = {
       records: "Nouveaux records personnels",
       done: "Terminé",
       allDone: "Toutes les séries sont faites. Terminez quand vous voulez.",
-      restEnds: "Fin du repos dans {time}",
     },
-    error: { title: "Impossible d'ouvrir vos données", retry: "Réessayer" },
+    error: { title: "Impossible d'ouvrir vos données", body: "Vos données n'ont pas été modifiées. Vérifiez que le téléphone a de l'espace libre, puis réessayez.", retry: "Réessayer", load: "Chargement impossible. Réessayez." },
   },
 };
 export default mobile;

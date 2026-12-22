@@ -3,7 +3,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { Alert, type AlertButton } from "react-native";
+import { useConfirm } from "@/components/Confirm";
 import { findSplit } from "@/core/plan";
 import { SPLITS } from "@/core/splits";
 import { DATASET } from "@/data/dataset";
@@ -19,6 +19,7 @@ import { PROFILE_KEY, useProfileStore } from "@/stores/profile";
 import { useSessionStore } from "@/stores/session";
 import { TRAIN_DEFAULTS, useTrainStore } from "@/stores/train";
 import { useToast } from "@/components/Toast";
+import { answer, question } from "@/test/confirm";
 import { sampleSession } from "@/test/helpers";
 import { openNodeDb, type NodeDb } from "@/test/nodeDb";
 
@@ -39,12 +40,6 @@ const train = () => useTrainStore.getState();
 const log = (when: Date, id: string) => act(() => useLogStore.getState().saveSession(sampleSession({ id, completedAt: when.toISOString() })));
 const status = (weekday: number) => screen.queryByTestId(`plan-day-${weekday}-status`)?.props.children ?? null;
 
-/** Presses a button of the confirmation that is on screen. */
-const answer = async (label: string) => {
-  const calls = jest.mocked(Alert.alert).mock.calls;
-  const button = (calls[calls.length - 1][2] as AlertButton[]).find((b) => b.text === label)!;
-  await act(async () => button.onPress?.());
-};
 
 /** A new process on the same database, as after a force stop. */
 async function boot(db: NodeDb) {
@@ -65,7 +60,7 @@ beforeEach(async () => {
   jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask", "performance"] });
   jest.setSystemTime(new Date(2026, 11, 22, 10)); // a Tuesday
   jest.clearAllMocks();
-  jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  useConfirm.setState({ question: null });
   useToast.setState({ message: null });
   db = openNodeDb();
   await boot(db);
@@ -155,16 +150,17 @@ describe("Splits tab", () => {
     expect(status(1)).toBe("Today");
     expect(useToast.getState().message).toBe(`You're following ${findSplit(id)!.name}`);
     // First choice: nothing to confirm.
-    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(question()).toBeNull();
   });
 
   it("asks before changing or stopping a plan", async () => {
     useProfileStore.getState().followPlan("ppl");
     await render(<SplitsScreen />);
     await fireEvent.press(screen.getByTestId("follow-arnold"));
-    expect(Alert.alert).toHaveBeenLastCalledWith("Switch to Chest-Back / Shoulders-Arms / Legs?", expect.stringContaining("Push / Pull / Legs"), expect.any(Array));
+    expect(question()).toMatchObject({ title: "Switch to Chest-Back / Shoulders-Arms / Legs?", body: expect.stringContaining("Push / Pull / Legs") });
     await answer("Cancel");
     expect(profile().plan).toBe("ppl");
+    await fireEvent.press(screen.getByTestId("follow-arnold"));
     await answer("Switch");
     expect(profile().plan).toBe("arnold");
 

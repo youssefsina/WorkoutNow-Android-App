@@ -7,7 +7,7 @@ const ThemeContext = createContext<{ scheme: ColorScheme; colors: Palette }>({ s
 
 /**
  * Supplies the palette to every class (`bg-surface`) and every raw value (`useTheme()`).
- * Changing `scheme` here is all a light theme needs: components only name tokens.
+ * Components only name tokens, so changing `scheme` restyles the whole app at once.
  */
 export function ThemeProvider({ scheme = DEFAULT_SCHEME, children }: { scheme?: ColorScheme; children: ReactNode }) {
   const value = useMemo(() => ({ scheme, colors: colors[scheme] }), [scheme]);

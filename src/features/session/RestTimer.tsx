@@ -1,11 +1,11 @@
 import { useEffect, useRef } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import Animated, { SlideInDown, SlideOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { toast } from "@/components/Toast";
 import { Button } from "@/components/ui/Button";
 import { Ring } from "@/components/ui/Ring";
-import { Text } from "@/components/ui/Text";
+import { MAX_FONT_SCALE, Text } from "@/components/ui/Text";
 import { formatClock } from "@/core/training";
 import { useT } from "@/hooks/useT";
 import { restLeft, useSessionStore } from "@/stores/session";
@@ -16,11 +16,16 @@ import { useNow } from "@/hooks/useNow";
 
 /** Rest ended this long ago (e.g. while the app was in the background): stop quietly. */
 const STALE_MS = 5000;
+/** Width the ring, the buttons and the margins take, and the least the hint needs to show whole in three lines. */
+const CONTROLS = 282;
+const HINT = 76;
 
 export function RestTimer() {
   const t = useT();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
+  const roomy = (width - CONTROLS) / Math.min(fontScale, MAX_FONT_SCALE) >= HINT;
   const restUntil = useSessionStore((s) => s.restUntil);
   const restTotal = useSessionStore((s) => s.restTotal);
   const { addRest, stopRest } = useSessionStore.getState();
@@ -60,10 +65,10 @@ export function RestTimer() {
           </Text>
         </Ring>
         <View className="flex-1">
-          <Text variant="label">{t("session.rest")}</Text>
-          <Text variant="small" numberOfLines={2}>
-            {t("session.restSub")}
+          <Text variant="label" numberOfLines={1} maxFontSizeMultiplier={roomy ? MAX_FONT_SCALE : 1.1} adjustsFontSizeToFit>
+            {t("session.rest")}
           </Text>
+          {roomy && <Text variant="small">{t("session.restSub")}</Text>}
         </View>
         <Adjust text="−15" label={t("session.minus15")} onPress={() => addRest(-15)} testID="rest-minus" />
         <Adjust text="+15" label={t("session.plus15")} onPress={() => addRest(15)} testID="rest-plus" />

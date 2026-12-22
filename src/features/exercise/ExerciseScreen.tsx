@@ -1,9 +1,9 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { ExerciseImage } from "@/components/ExerciseImage";
 import { Icon } from "@/components/icons/Icon";
-import { toast } from "@/components/Toast";
+import { saveFailed, toast } from "@/components/Toast";
 import { Button, IconButton, Tag } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Screen } from "@/components/ui/Screen";
@@ -16,12 +16,13 @@ import { englishName } from "@/data/exerciseText";
 import { repos } from "@/db";
 import { useExerciseName, useLocale } from "@/hooks/useLocale";
 import { useT } from "@/hooks/useT";
+import { closeScreen, openScreen } from "@/lib/nav";
 import { useLogStore } from "@/stores/log";
 import { useSessionStore } from "@/stores/session";
 import { useTrainStore } from "@/stores/train";
 import { useTheme } from "@/theme/ThemeProvider";
 
-type Load = { state: "loading" } | { state: "ready"; ex: ExerciseRecord } | { state: "missing" } | { state: "error"; message: string };
+type Load = { state: "loading" } | { state: "ready"; ex: ExerciseRecord } | { state: "missing" } | { state: "error" };
 
 /**
  * Exercise detail. `slot` = index in the Train workout (enables alternatives and swapping);
@@ -47,7 +48,10 @@ export function ExerciseScreen() {
     repos()
       .exercises.get(id, locale)
       .then((ex) => alive && setResult({ key, load: ex ? { state: "ready", ex } : { state: "missing" } }))
-      .catch((e: unknown) => alive && setResult({ key, load: { state: "error", message: e instanceof Error ? e.message : String(e) } }));
+      .catch((e: unknown) => {
+        console.warn("The exercise could not be read", e);
+        if (alive) setResult({ key, load: { state: "error" } });
+      });
     return () => {
       alive = false;
     };
@@ -62,7 +66,7 @@ export function ExerciseScreen() {
 
   const alternatives = useMemo(() => (slot !== null && planned?.id === id ? useTrainStore.getState().alternatives(slot) : []), [slot, planned, id]);
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  const close = () => closeScreen("/");
 
   return (
     <Screen testID="screen-exercise">
@@ -70,14 +74,14 @@ export function ExerciseScreen() {
         <IconButton icon="chevronDown" label={t("common.close")} onPress={close} testID="exercise-close" />
         {load.state === "ready" ? (
           <Pressable
-            onPress={() => toggleFavorite({ id, name: englishName(id), ...(planned?.focus ? { focus: planned.focus } : {}) })}
+            onPress={() => toggleFavorite({ id, name: englishName(id), ...(planned?.focus ? { focus: planned.focus } : {}) }).catch(saveFailed)}
             accessibilityRole="button"
             accessibilityState={{ selected: favorite }}
             testID="favorite"
             className={`flex-row items-center gap-2 rounded-full border px-4 py-2.5 ${favorite ? "border-transparent bg-ember/15" : "border-line"}`}
           >
             <Icon name="heart" size={14} color={favorite ? "ember" : "muted"} filled={favorite} />
-            <Text variant="label" className={favorite ? "text-ember" : "text-muted"} style={{ fontSize: 13 }}>
+            <Text variant="label" className={favorite ? "text-ember-strong" : "text-muted"} style={{ fontSize: 13 }}>
               {favorite ? t("exercise.saved") : t("exercise.save")}
             </Text>
           </Pressable>
@@ -86,7 +90,7 @@ export function ExerciseScreen() {
 
       {load.state === "loading" ? (
         <View className="items-center py-20">
-          <ActivityIndicator color={theme.accent} />
+          <ActivityIndicator color={theme.accentStrong} />
         </View>
       ) : load.state === "missing" ? (
         <Card className="items-center py-10">
@@ -97,7 +101,7 @@ export function ExerciseScreen() {
       ) : load.state === "error" ? (
         <Card className="items-center gap-4 py-10">
           <Text variant="lead" className="text-center">
-            {load.message}
+            {t("mobile.error.load")}
           </Text>
           <Button label={t("common.tryAgain")} onPress={() => setAttempt((a) => a + 1)} />
         </Card>
@@ -180,7 +184,7 @@ export function ExerciseScreen() {
                   <View key={alt.id} className="flex-row items-center gap-3 rounded-3xl border border-line bg-surface p-2.5">
                     <Pressable
                       className="flex-1 flex-row items-center gap-3 active:opacity-80"
-                      onPress={() => router.push({ pathname: "/exercise/[id]", params: { id: alt.id } })}
+                      onPress={() => openScreen({ pathname: "/exercise/[id]", params: { id: alt.id } })}
                       accessibilityRole="button"
                       accessibilityLabel={t("train.open", { name: exName(alt.id, alt.name) })}
                     >

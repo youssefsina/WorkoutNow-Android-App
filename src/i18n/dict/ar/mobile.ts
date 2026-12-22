@@ -3,8 +3,7 @@ import type en from "../en/mobile";
 
 const mobile: Shape<typeof en> = {
   mobile: {
-    exercisesOffline: "{count} تمرينًا متاحًا دون اتصال",
-    train: { body: "مسار الخطوات الثلاث — المعدات ثم العضلات ثم التمرين — يصل في المرحلة القادمة. مكتبة التمارين كاملة موجودة بالفعل على هاتفك." },
+    labelled: "{label}: {value}",
     cardio: {
       mode: { work: "جهد", rest: "راحة" },
       blockOf: "المرحلة {n} من {total}",
@@ -134,24 +133,19 @@ const mobile: Shape<typeof en> = {
       calories: "السعرات التقديرية",
       zones: "الوقت في المناطق",
     },
-    header: { lightSoon: "الوضع الفاتح قادم في تحديث لاحق.", linkFailed: "تعذّر فتح الرابط." },
+    header: { toLight: "التبديل إلى المظهر الفاتح", toDark: "التبديل إلى المظهر الداكن", linkFailed: "تعذّر فتح الرابط." },
     flow: {
       stepOf: "الخطوة {n} من 3",
       matching: { zero: "لا توجد تمارين مطابقة", one: "تمرين واحد مطابق", two: "تمرينان مطابقان", few: "{count} تمارين مطابقة", many: "{count} تمرينًا مطابقًا", other: "{count} تمرين مطابق" },
-      pickEquipment: "اختر قطعة معدات واحدة على الأقل.",
-      pickMuscles: "اختر عضلة واحدة على الأقل.",
       replaceTitle: "استبدال التمرين الجاري؟",
       replaceBody: "ستضيع المجموعات التي سجلتها فيه.",
       replace: "استبدال",
-      editMuscles: "تغيير العضلات",
-      startOver: "البدء من جديد",
       swapped: "تم الاستبدال بـ {name}",
     },
     exercise: {
       notFound: "هذا التمرين غير موجود في المكتبة.",
       useThis: "اختر هذا",
       photosOffline: "تُحمَّل الصور عند الاتصال بالإنترنت ثم تبقى على هاتفك.",
-      current: "في تمرينك",
     },
     session: {
       exerciseOf: "التمرين {n} من {total}",
@@ -164,9 +158,8 @@ const mobile: Shape<typeof en> = {
       records: "أرقام قياسية شخصية جديدة",
       done: "تم",
       allDone: "اكتملت كل المجموعات. أنهِ التمرين متى شئت.",
-      restEnds: "تنتهي الراحة بعد {time}",
     },
-    error: { title: "تعذّر فتح بياناتك", retry: "حاول مجددًا" },
+    error: { title: "تعذّر فتح بياناتك", body: "لم تتغيّر بياناتك. تأكد من وجود مساحة خالية على الهاتف ثم حاول مجددًا.", retry: "حاول مجددًا", load: "تعذّر التحميل. حاول مرة أخرى." },
   },
 };
 export default mobile;

@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { useTheme } from "@/theme/ThemeProvider";
+import { useColorScheme } from "@/theme/ThemeProvider";
 import { screenGlow } from "@/theme/tokens";
 
 /**
@@ -8,9 +8,12 @@ import { screenGlow } from "@/theme/tokens";
  * scrolling content show one continuous glow.
  */
 export function Glow({ offset = 0 }: { offset?: number }) {
-  const { above, height, image } = screenGlow(useTheme());
+  const scheme = useColorScheme();
+  const { above, height, image } = screenGlow(scheme);
   return (
     <View
+      // A new view for the other theme: Android now and then kept the old gradient.
+      key={scheme}
       pointerEvents="none"
       style={{ position: "absolute", left: 0, right: 0, top: -offset - above, height, experimental_backgroundImage: image }}
     />

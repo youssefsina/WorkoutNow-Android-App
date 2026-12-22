@@ -9,10 +9,17 @@ dist/
 web-build/
 expo-env.d.ts
 
+# Signing keys and their passwords: never commit these
+*.keystore
+*.jks
+keystore.properties
+credentials.json
+/credentials/
+*service-account*.json
+
 # Native
 .kotlin/
 *.orig.*
-*.jks
 *.p8
 *.p12
 *.key

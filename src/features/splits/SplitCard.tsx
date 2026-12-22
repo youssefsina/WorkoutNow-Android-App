@@ -21,7 +21,7 @@ export function SplitCard({ split, following, recommended }: { split: Split; fol
   const theme = useTheme();
   const tight = useTight();
   return (
-    <Card className="gap-4" style={following ? { borderColor: theme.accent, boxShadow: `0px 0px 0px 1px ${theme.accent}` } : undefined} testID={`split-${split.id}`}>
+    <Card className="gap-4" style={following ? { borderColor: theme.accentStrong, boxShadow: `0px 0px 0px 1px ${theme.accentStrong}` } : undefined} testID={`split-${split.id}`}>
       <View className={tight ? "items-start gap-3" : "flex-row items-start gap-4"}>
         <View className="h-14 min-w-[56px] items-center justify-center rounded-2xl bg-raised px-3">
           <Text variant="heading" weight="700" maxFontSizeMultiplier={1.1}>
@@ -37,9 +37,9 @@ export function SplitCard({ split, following, recommended }: { split: Split; fol
               </Text>
             </View>
           ) : recommended ? (
-            <View className="flex-row items-center gap-1 self-start rounded-full px-2 py-0.5" style={{ backgroundColor: alpha(theme.glow, 0.25) }} testID={`recommended-${split.id}`}>
-              <Icon name="sparkles" size={11} color="glow2" />
-              <Text variant="small" weight="600" style={{ color: theme.glow2 }}>
+            <View className="flex-row items-center gap-1 self-start rounded-full px-2 py-0.5" style={{ backgroundColor: alpha(theme.glow, 0.17) }} testID={`recommended-${split.id}`}>
+              <Icon name="sparkles" size={11} color="glowStrong" />
+              <Text variant="small" weight="600" className="text-glow-strong">
                 {t("splits.recommended")}
               </Text>
             </View>

@@ -3,6 +3,7 @@ import { View } from "react-native";
 import Animated, { FadeInUp, FadeOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { create } from "zustand";
+import { tr } from "@/i18n";
 import { Text } from "./ui/Text";
 
 interface ToastState {
@@ -20,6 +21,12 @@ export const useToast = create<ToastState>((set) => ({
 }));
 
 export const toast = (message: string) => useToast.getState().show(message);
+
+/** For the `catch` of anything that writes to the database. */
+export function saveFailed(e: unknown) {
+  console.warn("Saving failed", e);
+  toast(tr("mobile.me.failed"));
+}
 
 /** One short message at a time, at the top of the screen. Mounted once in the root layout. */
 export function ToastHost() {

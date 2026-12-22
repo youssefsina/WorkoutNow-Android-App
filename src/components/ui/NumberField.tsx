@@ -64,7 +64,7 @@ export function NumberField({ label, value, onChange, range, placeholder, decima
         style={{ ...textStyle("body", rtl, "500"), lineHeight: undefined, color: theme.fg, paddingVertical: 0 }}
       />
       {error ? (
-        <Text variant="small" className="text-ember" testID={testID ? `${testID}-error` : undefined}>
+        <Text variant="small" className="text-ember-strong" testID={testID ? `${testID}-error` : undefined}>
           {t("mobile.cardio.range", { min: range[0], max: range[1] })}
         </Text>
       ) : null}

@@ -4,11 +4,12 @@ import { Linking, Modal, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useIsRTL } from "@/hooks/useLocale";
 import { useT } from "@/hooks/useT";
-import { useColorScheme, useTheme } from "@/theme/ThemeProvider";
+import { useAppStore } from "@/stores/app";
+import { useTheme } from "@/theme/ThemeProvider";
 import { shadows } from "@/theme/tokens";
 import { Icon } from "../icons/Icon";
 import { LanguageOptions } from "../LanguageOptions";
-import { toast } from "../Toast";
+import { saveFailed, toast } from "../Toast";
 import { IconButton } from "../ui/Button";
 import { Glow } from "../ui/Glow";
 import { Logo } from "./Logo";
@@ -20,10 +21,15 @@ export const SOURCE_URL = "https://github.com/youssefsina/WorkoutNow";
 export function AppHeader() {
   const t = useT();
   const insets = useSafeAreaInsets();
-  const scheme = useColorScheme();
+  const dark = useAppStore((s) => s.scheme === "dark");
 
   // Opens the GitHub app when it is installed, otherwise the browser.
   const openSource = () => Linking.openURL(SOURCE_URL).catch(() => toast(t("mobile.header.linkFailed")));
+
+  const toggleTheme = () => {
+    const { scheme, setScheme } = useAppStore.getState();
+    setScheme(scheme === "dark" ? "light" : "dark").catch(saveFailed);
+  };
 
   return (
     <View className="overflow-hidden border-b border-line" style={{ height: insets.top + HEADER_HEIGHT, paddingTop: insets.top }} testID="app-header">
@@ -36,8 +42,7 @@ export function AppHeader() {
         <View className="flex-1" />
         <IconButton icon="github" label={t("nav.source")} tone="muted" onPress={openSource} testID="header-github" />
         <LanguageMenu />
-        {/* The light theme is a later phase; until then the button says so instead of half-switching. */}
-        <IconButton icon={scheme === "dark" ? "sun" : "moon"} label={t("nav.theme")} tone="muted" onPress={() => toast(t("mobile.header.lightSoon"))} testID="header-theme" />
+        <IconButton icon={dark ? "sun" : "moon"} label={t(dark ? "mobile.header.toLight" : "mobile.header.toDark")} tone="muted" onPress={toggleTheme} testID="header-theme" />
       </View>
     </View>
   );

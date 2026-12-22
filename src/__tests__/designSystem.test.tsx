@@ -5,28 +5,30 @@ import { loadAsync } from "expo-font";
 import { Linking, StyleSheet } from "react-native";
 import { AppHeader, SOURCE_URL } from "@/components/shell/AppHeader";
 import { TabBar, TABS } from "@/components/shell/TabBar";
-import { ToastHost, useToast } from "@/components/Toast";
+import { useToast } from "@/components/Toast";
 import { Text } from "@/components/ui/Text";
-import { resetDatabaseForTests } from "@/db";
+import { repos, resetDatabaseForTests } from "@/db";
 import { setActiveLocale } from "@/i18n";
-import { useAppStore } from "@/stores/app";
+import { THEME_KEY, useAppStore } from "@/stores/app";
 import { tinyDataset } from "@/test/helpers";
 import { openNodeDb } from "@/test/nodeDb";
 import { FONT_FILES, fontFace, loadFonts } from "@/theme/fonts";
-import { colors, cssVariables, type } from "@/theme/tokens";
+import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
+import { colors, cssVariables, motion, type, type ColorScheme, type ColorToken } from "@/theme/tokens";
 
 jest.mock("expo-font", () => ({ loadAsync: jest.fn(async () => {}) }));
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn() } }));
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 24, bottom: 48, left: 0, right: 0 }) }));
 
 const root = join(__dirname, "../..");
+const Swatch = () => <Text testID="swatch">{useTheme().bg}</Text>;
 const style = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
 
 beforeEach(async () => {
   resetDatabaseForTests();
   setActiveLocale("en");
   useToast.setState({ message: null });
-  useAppStore.setState({ status: "idle", error: null, locale: "en", exerciseCount: 0 });
+  useAppStore.setState({ status: "idle", error: null, locale: "en", scheme: "dark", exerciseCount: 0 });
   await useAppStore.getState().boot({ open: async () => openNodeDb(), dataset: tinyDataset() });
 });
 
@@ -41,6 +43,50 @@ describe("theme", () => {
     expect(files.length).toBeGreaterThan(20);
     const literal = /#[0-9a-f]{6}\b|\brgba?\(|\b(bg|text|border)-(white|black)\b/i;
     expect(files.filter((f) => literal.test(readFileSync(f, "utf8")))).toEqual([]);
+  });
+});
+
+describe("contrast", () => {
+  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const luminance = (c: number[]) => {
+    const [r, g, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a: number[], b: number[]) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const tint = (over: number[], under: number[], opacity: number) => over.map((v, i) => v * opacity + under[i] * (1 - opacity));
+
+  describe.each<ColorScheme>(["dark", "light"])("%s theme", (scheme) => {
+    const p = colors[scheme];
+    const on = (text: ColorToken, box: ColorToken) => ratio(rgb(p[text]), rgb(p[box]));
+
+    it("keeps text readable on every background", () => {
+      const strong: ColorToken[] = ["fg", "muted", "accentStrong", "emberStrong", "glowStrong", "z1Strong", "z2Strong", "z3Strong", "z4Strong", "z5Strong"];
+      for (const text of strong) for (const box of ["bg", "surface", "raised", "sunken"] as const) expect({ text, box, ok: on(text, box) >= 4.5 }).toEqual({ text, box, ok: true });
+      // Secondary text, kept a step quieter than `muted`.
+      for (const box of ["bg", "surface"] as const) expect(on("faint", box)).toBeGreaterThanOrEqual(4.5);
+      for (const [text, box] of [["onAccent", "accent"], ["onAccent", "z2"], ["onInk", "ink"]] as const) expect(on(text, box)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("keeps coloured labels readable on a tint of their own colour", () => {
+      for (const c of ["ember", "z1", "z2", "z3", "z4", "z5"] as const) {
+        const box = tint(rgb(p[c]), rgb(p.surface), 0.17);
+        expect({ c, ok: ratio(rgb(p[`${c}Strong`]), box) >= 4.5 }).toEqual({ c, ok: true });
+      }
+    });
+
+    it("draws thin marks in a colour that stands out", () => {
+      for (const mark of ["accentStrong", "ember", "glowStrong"] as const) expect(on(mark, "surface")).toBeGreaterThanOrEqual(3);
+    });
+  });
+
+  it("names a readable colour wherever text or a small icon is coloured", () => {
+    const files = ["components", "features", "app"].flatMap((d) => (readdirSync(join(root, "src", d), { recursive: true }) as string[]).filter((f) => f.endsWith(".tsx")).map((f) => join(root, "src", d, f)));
+    // `text-accent` and friends are fills: only their -strong form is made for text.
+    const unreadable = /\btext-(accent|ember|glow2?|z\d)(?![\w-])/;
+    expect(files.filter((f) => unreadable.test(readFileSync(f, "utf8")))).toEqual([]);
   });
 });
 
@@ -92,15 +138,30 @@ describe("header", () => {
     await waitFor(() => expect(useToast.getState().message).toBe("Couldn't open the link."));
   });
 
-  it("is honest about the light theme", async () => {
-    await render(
-      <>
+  it("switches the whole app between dark and light at once", async () => {
+    const App = () => (
+      <ThemeProvider scheme={useAppStore((s) => s.scheme)}>
         <AppHeader />
-        <ToastHost />
-      </>
+        <Swatch />
+      </ThemeProvider>
     );
+    await render(<App />);
+    expect(screen.getByTestId("swatch").props.children).toBe(colors.dark.bg);
+    await fireEvent.press(screen.getByLabelText("Switch to the light theme"));
+    expect(screen.getByTestId("swatch").props.children).toBe(colors.light.bg);
+    expect(await repos().settings.get(THEME_KEY, null)).toBe("light");
+    await fireEvent.press(screen.getByLabelText("Switch to the dark theme"));
+    expect(screen.getByTestId("swatch").props.children).toBe(colors.dark.bg);
+    await waitFor(async () => expect(await repos().settings.get(THEME_KEY, null)).toBe("dark"));
+  });
+
+  it("says so when the choice can't be saved", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    jest.spyOn(repos().settings, "set").mockRejectedValueOnce(new Error("disk full"));
+    await render(<AppHeader />);
     await fireEvent.press(screen.getByTestId("header-theme"));
-    expect(screen.getByText("Light theme is coming in a later update.")).toBeTruthy();
+    await waitFor(() => expect(useToast.getState().message).toBe("Couldn't save that. Try again."));
+    expect(useAppStore.getState().scheme).toBe("light");
   });
 });
 
@@ -120,6 +181,14 @@ describe("tab bar", () => {
     expect(p.navigateToTab).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId("tab-log"));
     expect(p.navigateToTab).toHaveBeenCalledWith("log-1");
+  });
+
+  it("slides the highlight to the tab, not past it", () => {
+    // Reanimated assumes a mass of 4 when none is given; the web's spring has a mass of 1.
+    const { mass, stiffness, damping } = motion.spring;
+    const ratio = damping / (2 * Math.sqrt(stiffness * mass));
+    const overshoot = ratio >= 1 ? 0 : Math.exp((-Math.PI * ratio) / Math.sqrt(1 - ratio ** 2));
+    expect(overshoot).toBeLessThan(0.02);
   });
 
   it("mirrors in Arabic", async () => {

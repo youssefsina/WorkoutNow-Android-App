@@ -52,7 +52,7 @@ export function useOverview() {
   const sessions = useLogStore((s) => s.sessions);
   const [attempt, setAttempt] = useState(0);
   const [overview, setOverview] = useState<Overview | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -60,9 +60,12 @@ export function useOverview() {
       .then((o) => {
         if (!current) return;
         setOverview(o);
-        setError(null);
+        setError(false);
       })
-      .catch((e: unknown) => current && setError(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => {
+        console.warn("The log could not be read", e);
+        if (current) setError(true);
+      });
     return () => {
       current = false;
     };

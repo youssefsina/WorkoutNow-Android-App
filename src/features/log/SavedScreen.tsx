@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import { useMemo } from "react";
 import { FlatList, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,6 +9,7 @@ import type { FavoriteExercise } from "@/core/types";
 import { primaryMuscle } from "@/data/exerciseText";
 import { useExerciseName } from "@/hooks/useLocale";
 import { useT } from "@/hooks/useT";
+import { openScreen } from "@/lib/nav";
 import { useLogStore } from "@/stores/log";
 import { unsave } from "./actions";
 import { EmptySaved } from "./Empty";
@@ -45,7 +45,7 @@ function SavedCard({ exercise: f }: { exercise: FavoriteExercise }) {
   return (
     <View className="flex-1 overflow-hidden rounded-3xl border border-line bg-surface/80" testID={`saved-${f.id}`}>
       <Pressable
-        onPress={() => router.push({ pathname: "/exercise/[id]", params: { id: f.id } })}
+        onPress={() => openScreen({ pathname: "/exercise/[id]", params: { id: f.id } })}
         accessibilityRole="button"
         accessibilityLabel={[name, muscle && muscleLabel(muscle)].filter(Boolean).join(", ")}
         className="active:opacity-80"

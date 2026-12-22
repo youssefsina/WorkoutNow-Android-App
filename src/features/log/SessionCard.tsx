@@ -8,7 +8,7 @@ import { relativeDay } from "@/core/dates";
 import { muscleLabel } from "@/core/muscles";
 import type { LoggedCardio, LoggedSession } from "@/core/types";
 import { fromKg, wholeWeight } from "@/core/workoutSession";
-import { rangeText, ZonePill, zoneToken } from "@/features/cardio/parts";
+import { rangeText, ZonePill, zoneText } from "@/features/cardio/parts";
 import { useExerciseName, useNum } from "@/hooks/useLocale";
 import { useT } from "@/hooks/useT";
 import { fmtDate, fmtList } from "@/i18n";
@@ -135,7 +135,7 @@ function CardioDetails({ session: s, cardio: c }: { session: LoggedSession; card
             <Text variant="label" weight="600" tabular maxFontSizeMultiplier={1.1}>
               {`${num(Math.round(m))}′`}
             </Text>
-            <Text variant="small" weight="600" maxFontSizeMultiplier={1.1} style={{ color: theme[zoneToken(ZONES[i].z)], fontSize: 11 }}>
+            <Text variant="small" weight="600" maxFontSizeMultiplier={1.1} style={{ color: theme[zoneText(ZONES[i].z)], fontSize: 11 }}>
               {t("cardio.zShort", { n: i + 1 })}
             </Text>
           </View>
