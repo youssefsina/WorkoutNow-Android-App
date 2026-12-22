@@ -243,4 +243,39 @@ describe("persistence across an app restart", () => {
     expect(useSessionStore.getState().active).toBeNull();
     expect(useTrainStore.getState()).toMatchObject({ step: 0, count: 12 });
   });
+
+  it("doesn't offer a workout that was saved just before the app was killed", async () => {
+    await bootWith(open());
+    buildArms();
+    await useSessionStore.getState().start("Arms", "muscle", useTrainStore.getState().workout);
+    useSessionStore.getState().updateSet(0, 0, { weight: "20", reps: "8" });
+    useSessionStore.getState().toggleDone(0, 0);
+    await flushAll();
+    const unfinished = await repos().settings.get(ACTIVE_SESSION_KEY, null);
+    await useSessionStore.getState().finish();
+    await repos().settings.set(ACTIVE_SESSION_KEY, unfinished); // the clearing never reached the disk
+    dbs.splice(0).forEach((d) => d.close());
+
+    await bootWith(open());
+    expect(useSessionStore.getState().active).toBeNull();
+    expect(useLogStore.getState().total).toBe(1);
+    expect(await repos().settings.get(ACTIVE_SESSION_KEY, null)).toMatchObject({ active: null });
+  });
+
+  it("writes a change again after a failed write", async () => {
+    await bootWith(open());
+    buildArms();
+    await useSessionStore.getState().start("Arms", "muscle", useTrainStore.getState().workout);
+    const set = jest.spyOn(repos().settings, "set").mockRejectedValue(new Error("disk full"));
+    useSessionStore.getState().updateSet(0, 0, { weight: "20", reps: "8" });
+    useSessionStore.getState().toggleDone(0, 0); // doesn't throw: the set is safe in memory
+    await flushAll();
+    expect(set).toHaveBeenCalled();
+    set.mockRestore();
+    await flushAll();
+    dbs.splice(0).forEach((d) => d.close());
+
+    await bootWith(open());
+    expect(useSessionStore.getState().active!.exercises[0].sets[0]).toEqual({ weight: "20", reps: "8", done: true });
+  });
 });

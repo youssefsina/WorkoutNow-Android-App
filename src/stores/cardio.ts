@@ -37,7 +37,7 @@ export const useCardioStore = create<CardioState>((set, get) => {
     if (!active) return;
     const now = Date.now();
     set({ active: fn(active, now), touchedAt: now });
-    await persisted.flush();
+    await persisted.save();
   };
   let saving: Promise<LoggedSession | null> | null = null;
 
@@ -53,7 +53,7 @@ export const useCardioStore = create<CardioState>((set, get) => {
       if (active && (await repos().sessions.get(active.id))) active = null;
       persisted.markSaved(saved as ActiveCardio | null);
       set({ active, hydrated: true });
-      await persisted.flush();
+      await persisted.save();
     },
 
     async prepare(sessionId, minutes) {
@@ -77,7 +77,7 @@ export const useCardioStore = create<CardioState>((set, get) => {
         const session = R.toLoggedSession(active, now);
         await useLogStore.getState().saveSession(session);
         set({ active: null });
-        await persisted.flush();
+        await persisted.save();
         return session;
       })().finally(() => (saving = null));
       return saving;

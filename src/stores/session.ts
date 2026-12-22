@@ -68,11 +68,14 @@ export const useSessionStore = create<SessionState>((set, get) => {
       const r = repos();
       const saved = await r.settings.get<Persisted | null>(ACTIVE_SESSION_KEY, null);
       const unit = await r.settings.get<WeightUnit>(UNIT_KEY, "kg");
-      const active = saved && W.isActiveSession(saved.active) ? { ...saved.active, current: saved.active.current ?? 0 } : null;
+      let active = saved && W.isActiveSession(saved.active) ? { ...saved.active, current: saved.active.current ?? 0 } : null;
+      // Killed after saving but before clearing: it is in the log already.
+      if (active && (await r.sessions.get(active.id))) active = null;
       const restUntil = active && saved?.restUntil && saved.restUntil > now() ? saved.restUntil : null;
       const data: Persisted = { active, restUntil, restTotal: restUntil ? saved?.restTotal ?? 0 : 0 };
-      persisted.markSaved(data);
+      persisted.markSaved(active ? data : (saved ?? data));
       set({ ...data, unit: unit === "lb" ? "lb" : "kg", hydrated: true });
+      await persisted.save();
       if (active) await get().loadPrevious();
     },
 
@@ -110,7 +113,7 @@ export const useSessionStore = create<SessionState>((set, get) => {
         }
       }
       set({ active: next });
-      void persisted.flush();
+      void persisted.save();
       return done;
     },
 
@@ -118,7 +121,7 @@ export const useSessionStore = create<SessionState>((set, get) => {
     removeLastSet: (e) => patch((a) => W.removeLastSet(a, e)),
     goTo(index) {
       patch((a) => W.goTo(a, index));
-      void persisted.flush();
+      void persisted.save();
     },
 
     startRest: (seconds) => set({ restUntil: now() + seconds * 1000, restTotal: seconds }),
@@ -143,7 +146,7 @@ export const useSessionStore = create<SessionState>((set, get) => {
       const records = newRecords(session, history.filter((h) => h.id !== session.id));
       await useLogStore.getState().saveSession(session);
       set({ active: null, restUntil: null, restTotal: 0, previous: {} });
-      await persisted.flush();
+      await persisted.save();
       return { session, records };
     },
 
