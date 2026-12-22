@@ -43,6 +43,8 @@ interface TrainState extends TrainData {
   replaceAt(index: number, ex: PlannedExercise): void;
   removeAt(index: number): void;
   move(index: number, dir: -1 | 1): void;
+  /** Fills the flow in from a split day: straight to the workout, or to the equipment step if none is chosen yet. */
+  loadPlan(day: { muscles: string[]; goal: Goal; exercises: number; name: string }): void;
   reset(): void;
 }
 
@@ -141,6 +143,11 @@ export const useTrainStore = create<TrainState>((set, get) => ({
       [w[index], w[j]] = [w[j], w[index]];
       return { workout: w };
     }),
+  loadPlan: ({ muscles, goal, exercises, name }) => {
+    const ready = get().equipment.length > 0;
+    set({ muscles: [...muscles], goal, count: clampCount(exercises), title: name, step: ready ? 2 : 0, workout: [], missing: [], error: null });
+    if (ready) get().build();
+  },
   reset: () => set({ ...TRAIN_DEFAULTS, error: null }),
 }));
 

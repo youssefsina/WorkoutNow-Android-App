@@ -46,18 +46,19 @@ src/
 │   ├── cardio-plan/[id].tsx  A cardio session in full (modal)
 │   └── cardio-run.tsx   Cardio interval timer (full-screen modal)
 ├── features/            One folder per product area; each owns its screens and components
-│   ├── train/           TrainScreen, StepHeader, EquipmentStep, MuscleStep, WorkoutStep, body/ (BodyMap, paths)
+│   ├── train/           TrainScreen, TodayCard, StepHeader, EquipmentStep, MuscleStep, WorkoutStep, body/ (BodyMap, paths)
 │   ├── session/         SessionScreen, RestTimer, FinishSheet, feedback (sound + vibration)
 │   ├── exercise/        ExerciseScreen
 │   ├── cardio/          CardioScreen, PlanScreen, RunScreen, useCues, parts
-│   └── splits/  log/  me/
+│   ├── splits/          SplitsScreen, PlanWeek (the followed plan's week), SplitCard, actions
+│   └── log/  me/
 ├── components/          Shared UI: ui/ (Screen, Text, Button, IconButton, Chip, Progress, Ring, Card, NumberField…),
 │                        shell/ (AppHeader, TabBar, Logo, metrics), icons/, LanguageOptions, ResumeCard, ExerciseImage,
 │                        Toast, BootError, PlaceholderHeader
 ├── core/                Platform-independent workout logic ported from the web app
 │                        (generator, training, cardio, machines, splits, profile, progress, dates, types),
 │                        plus catalog (counts, workout titles), workoutSession and cardioRun (the pure models
-│                        of the player and the cardio timer) and settings (the shared profile)
+│                        of the player and the cardio timer), plan (a split on the calendar) and settings (the shared profile)
 ├── data/                Bundled dataset: exercises.json, i18n/exercises.{fr,ar}.json, manifest.json
 ├── db/                  SQLite: driver interface, Expo driver, migrations, seeding, repositories/
 ├── sync/                Outbox-based sync engine, conflict resolution, transport contract
@@ -164,7 +165,7 @@ Zustand stores sit on top of the repositories:
 - `useTrainStore`: the three-step flow (step, equipment, muscles, goal, count, workout). Building, swapping and alternatives call the shared generator in `src/core`.
 - `useSessionStore`: the running workout, rest timer (stored as an end time, so it stays correct across restarts), unit and previous performance. Its edits are pure functions in `src/core/workoutSession.ts`. `finish()` saves through `useLogStore` and compares against history for personal records.
 
-- `useProfileStore`: the shared profile (goal, body stats, resting and maximum heart rate, fitness, VO₂max, machine, weekly cardio target). Cardio uses it now; Splits and Me are meant to use the same record. `sanitizeProfile` drops values outside their range, on every change and when read back. The kg/lb unit stays in `useSessionStore`.
+- `useProfileStore`: the shared profile (goal, body stats, resting and maximum heart rate, fitness, VO₂max, machine, weekly cardio target, followed split and its start date). Cardio, Splits and Train use it; Me is meant to use the same record. `sanitizeProfile` drops values outside their range, on every change and when read back. The kg/lb unit stays in `useSessionStore`.
 - `useCardioStore`: the running cardio session. Its rules are pure functions in `src/core/cardioRun.ts`.
 
 The train, session, profile and cardio state are saved to the `settings` table by `persistSlice` (`src/stores/persist.ts`): debounced while typing, immediately after important actions, and flushed when the app goes to the background. They are validated when read back, so a damaged value resets that state instead of crashing the app.
@@ -180,6 +181,17 @@ The heart-rate, protocol and machine calculations (`src/core/cardio.ts`, `machin
 **The timer never counts.** The stored session holds when it started, when it was paused, the total paused time and the time skipped in each block. `position(run, now)` derives the current block and the time left from those, so a backgrounded, killed or reopened app shows the right place without catching up, and pausing twice or skipping while paused can't move it. A session that runs out while the app is closed is dated to when it really ended. `useCues` plays a sound only for a change it saw happen, so returning to the app doesn't set off the missed ones.
 
 **Saving.** A session's id is created when it is prepared and becomes the id of its row in `sessions`, so saving again replaces the row instead of adding one; if the app is killed between saving and clearing, the next start finds the row and clears the leftover. No migration was needed: `cardio_json` keeps the web's three fields and gains optional ones (`LoggedCardio` in `src/core/types.ts`): machine, start time, trained and planned seconds, status (`completed` or `partial`), work intervals done and planned, target zones and heart rate, the machine settings shown, the inputs behind them, and calories. The Log can translate a record from its protocol and machine ids.
+
+### Splits and plans
+
+The six splits (`src/core/splits.ts`) are the web app's, unchanged. Following one stores two fields in the shared profile: `plan` (the split's id, the field the web uses) and `planSince` (the local day it was started, which the web doesn't keep). Nothing else is stored: `src/core/plan.ts` works the schedule out from those, today's date and the logged sessions.
+
+- **Days are tied to weekdays**, as on the web. The schedule can't drift, a missed day isn't moved, and reopening the app changes nothing. The start date only decides which days of the first week came before the plan, and the week number.
+- **A strength workout completes the day it was logged on**, whatever its muscles, the same rule as the web's "Done for today". Days are a set, so two workouts on one day count once; one done on a rest day shows as done there but doesn't stand in for a scheduled workout. Cardio doesn't count.
+- **Local calendar days only.** Days are ids like `2026-12-22` made from local date parts, and moving between them never adds 24 hours, so time zones, clock changes and skipped midnights can't shift the schedule. `useToday` notices midnight, and a new day or time zone when the app comes back.
+- **One workout builder.** `useTrainStore.loadPlan` fills in the Train flow (muscles, goal, number of exercises, title) and builds with the chosen equipment, or goes to the equipment step if there is none.
+
+Differences from the web: changing or stopping a plan asks first, the week is shown on dates with missed days, and the card on Train without a plan leads to the splits, because the web's version leads to the Me page, which the app doesn't have yet.
 
 ### Theme
 
@@ -244,7 +256,7 @@ App identity is set in `app.json`:
 | `syncQueue` | Atomic outbox, rollback when queueing fails, coalescing, acknowledgements, in-flight writes, backoff |
 | `sync` | Conflict rules; push, offline and partial-failure handling; pull with cursor paging and merges in both directions; remote deletions |
 | `offline` | Cold start on a real database file: migrate, seed, write, "kill" the app, reopen with no re-seed and all data intact; workout generation with no network |
-| `core` | Ported logic: prescriptions, generator constraints and swaps, cardio zones and sessions, e1RM and bests, targets and BMI, splits, i18n coverage and locale choice |
+| `core` | Ported logic: prescriptions, generator constraints and swaps, cardio zones and sessions, e1RM and bests, targets and BMI, splits, i18n coverage (every key used in the code has a text) and locale choice |
 | `platform` | Env gating, UUIDs and day ids, chunked SecureStore storage |
 | `stores` | Boot to ready, boot failure, language persistence, write-through log actions |
 | `screens` | Tab screens render; language switching, and Arabic text aligned by layout direction rather than `textAlign`; boot error retry |
@@ -256,6 +268,9 @@ App identity is set in `app.json`:
 
 | `cardioCore` | Maximum heart rate, zone boundaries with and without a resting rate, unusable values; profile validation; the structure and duration of all seven protocols; machine settings checked against the ACSM equations, limits and missing inputs; the timer: start, pause, resume, skip, finish, keep going, clock changes, end dates, damaged state; weekly totals |
 | `cardioScreens` | On a real database: **a running and a paused session restored after the app is killed**, leftovers cleared, one record however often it is saved, a failed save kept, strength workouts untouched; the Cardio tab, plan and timer by taps, sounds and screen lock, pounds, Arabic |
+
+| `planCore` | The six splits day by day against the web's, translated in full; the week's statuses, starting midweek and on a Sunday, week, month and year changes, week numbers, a start date in the future; matching workouts by local date in several time zones; **every day of two years in ten time zones**, including clocks that skip midnight; plan validation |
+| `splitsScreens` | On a real database: **the plan restored after the app is killed**, other settings untouched; every split followed, changed and stopped by taps, the confirmations, history marking days once, midnight while the screen is open; the card on Train from building to "Done for today", the equipment step first, rest days, no plan; French and Arabic |
 
 ### Phase 1 results (20 Dec 2026)
 
@@ -338,9 +353,23 @@ Found on the emulator and fixed in Phase 4:
 
 Found on the emulator and fixed in Phase 5: zone names and labels broke mid-word at 320 dp with large text (such rows now stack), and "4 × 4 min" was out of order in the Arabic block table.
 
+### Phase 6 results (22 Dec 2026)
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Pass, 0 errors (strict) |
+| `npm run lint` | Pass, 0 errors, 0 warnings |
+| `npm test` | Pass, 229 of 229 tests in 19 suites |
+| `npx expo-doctor` | Pass, 20 of 20 checks |
+| `npm run data:manifest -- --check` | Pass |
+| `npm run build:apk` | Pass from a clean prebuild: `build/workoutnow-0.1.0.apk`, 57 MB (56,937,916 bytes), `arm64-v8a` and `armeabi-v7a` |
+| Emulator, Android 17 | Splits and the card on Train in English, French and Arabic, at 411 dp and at 320 dp with 1.5× text, on several dates set on the emulator's clock; see [ANDROID.md](ANDROID.md#tested-environment) |
+
+Found on the emulator and fixed in Phase 6: the round buttons of the week turned square when a day changed from rest to training (on Android, a view that gains its background after mounting loses its rounded corners), and switching to Arabic left the filter row scrolled to its end.
+
 ### Pending manual verification
 
-The Phase 3, 4 and 5 release APKs were tested by hand on an Android 17 emulator; [docs/ANDROID.md](ANDROID.md#tested-environment) lists what was covered. These still need a physical device:
+The Phase 3, 4, 5 and 6 release APKs were tested by hand on an Android 17 emulator; [docs/ANDROID.md](ANDROID.md#tested-environment) lists what was covered. These still need a physical device:
 
 - [ ] Rest-timer and cardio-timer sound (the emulator had no audio), with music playing, and with the ringer silenced on iOS, where the beeps are muted by design.
 - [ ] How the vibrations feel (Android recorded them on the emulator).

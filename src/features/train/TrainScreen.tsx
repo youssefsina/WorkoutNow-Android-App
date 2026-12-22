@@ -10,6 +10,7 @@ import { EQUIPMENT, muscleLabel } from "@/core/muscles";
 import { estimateMinutes } from "@/core/training";
 import { useT } from "@/hooks/useT";
 import { fmtList } from "@/i18n";
+import { useProfileStore } from "@/stores/profile";
 import { useSessionStore } from "@/stores/session";
 import { useTrainStore, type TrainStep } from "@/stores/train";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -17,6 +18,7 @@ import { shadows } from "@/theme/tokens";
 import { EquipmentStep } from "./EquipmentStep";
 import { MuscleStep } from "./MuscleStep";
 import { StepHeader } from "./StepHeader";
+import { TodayCard } from "./TodayCard";
 import { WorkoutStep } from "./WorkoutStep";
 
 export function TrainScreen() {
@@ -24,6 +26,8 @@ export function TrainScreen() {
   const step = useTrainStore((s) => s.step);
   const active = useSessionStore((s) => s.active);
   const equipment = useTrainStore((s) => s.equipment);
+  const title = useTrainStore((s) => s.title);
+  const planned = useProfileStore((s) => Boolean(s.profile.plan));
   const setStep = useTrainStore((s) => s.setStep);
   const counts = useMemo(() => catalogCounts(equipment), [equipment]);
 
@@ -41,7 +45,7 @@ export function TrainScreen() {
   );
 
   const titles = [
-    [t("train.titles.equipment"), t("train.titles.equipmentSub")],
+    [t("train.titles.equipment"), title ? t("train.titles.thenBuild", { title }) : t("train.titles.equipmentSub")],
     [t("train.titles.muscles"), t("train.titles.musclesSub")],
     [t("train.titles.workout"), t("train.titles.workoutSub")],
   ] as const;
@@ -49,8 +53,10 @@ export function TrainScreen() {
   return (
     <Screen tab page={step} testID="screen-train" footer={<TrainFooter />}>
       {active ? <ResumeCard label={t("train.inProgress", { title: active.title })} onPress={() => router.push("/session")} testID="resume-card" /> : null}
+      <TodayCard />
       <View className="gap-6 pb-2 pt-2">
-        <Tagline />
+        {/* Names the loaded split day: it can be another one than the card's. */}
+        {planned && !title ? null : <Tagline label={title ? t("train.splitDay", { title }) : t("train.pill")} />}
         <Steps />
       </View>
       <View className="gap-1.5">
@@ -76,14 +82,13 @@ function Steps() {
   return <StepHeader step={step} summaries={summaries} canReach={canReach} onStep={setStep} />;
 }
 
-function Tagline() {
-  const t = useT();
+function Tagline({ label }: { label: string }) {
   const theme = useTheme();
   return (
     <View className="flex-row items-center gap-2 self-center rounded-full border border-line bg-surface/60 px-3.5 py-1.5">
       <View className="h-1.5 w-1.5 rounded-full bg-accent" style={{ boxShadow: `0px 0px 8px 0px ${theme.accent}` }} />
       <Text weight="500" variant="small">
-        {t("train.pill")}
+        {label}
       </Text>
     </View>
   );
