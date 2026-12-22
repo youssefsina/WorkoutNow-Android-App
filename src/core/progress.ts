@@ -4,7 +4,7 @@
 
 import { moderateEquivalent } from "./cardio";
 import { dayKey, startOfWeek } from "./dates";
-import type { LoggedSession } from "./types";
+import type { LoggedSession, SessionHead } from "./types";
 
 export function e1rm(weightKg: number, reps: number): number {
   if (weightKg <= 0 || reps <= 0) return 0;
@@ -21,21 +21,28 @@ export interface Best {
   date: string;
 }
 
-/** Best estimated 1RM per exercise across sessions. */
-export function bests(sessions: LoggedSession[]): Map<string, Best> {
+/** One logged set. */
+export type Lift = Omit<Best, "e1rm">;
+
+/** Best estimated 1RM per exercise. Of equal lifts, the first one given stays. */
+export function bestLifts(lifts: Iterable<Lift>): Map<string, Best> {
   const out = new Map<string, Best>();
-  for (const s of sessions) {
-    if (s.kind !== "strength") continue;
-    for (const ex of s.exercises) {
-      for (const set of ex.sets) {
-        const v = e1rm(set.weightKg, set.reps);
-        if (!v) continue;
-        const cur = out.get(ex.id);
-        if (!cur || v > cur.e1rm) out.set(ex.id, { id: ex.id, name: ex.name, e1rm: v, weightKg: set.weightKg, reps: set.reps, date: s.completedAt });
-      }
-    }
+  for (const lift of lifts) {
+    const v = e1rm(lift.weightKg, lift.reps);
+    if (!v) continue;
+    const cur = out.get(lift.id);
+    if (!cur || v > cur.e1rm) out.set(lift.id, { ...lift, e1rm: v });
   }
   return out;
+}
+
+/** Best estimated 1RM per exercise across sessions. */
+export function bests(sessions: LoggedSession[]): Map<string, Best> {
+  return bestLifts(
+    sessions
+      .filter((s) => s.kind === "strength")
+      .flatMap((s) => s.exercises.flatMap((ex) => ex.sets.map((set) => ({ id: ex.id, name: ex.name, weightKg: set.weightKg, reps: set.reps, date: s.completedAt }))))
+  );
 }
 
 /** Exercises in `session` that beat every earlier session. */
@@ -51,7 +58,7 @@ export function newRecords(session: LoggedSession, history: LoggedSession[]): Be
 }
 
 /** This week's training against the weekly targets: moderate-equivalent cardio minutes and days with strength work. */
-export function weekStats(sessions: LoggedSession[], now: number): { moderate: number; strengthDays: number } {
+export function weekStats(sessions: SessionHead[], now: number): { moderate: number; strengthDays: number } {
   const from = startOfWeek(new Date(now)).getTime();
   const week = sessions.filter((s) => Date.parse(s.completedAt) >= from);
   return {

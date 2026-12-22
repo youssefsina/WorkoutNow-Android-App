@@ -29,9 +29,8 @@ export function parseDayId(id: unknown): Date | null {
 /** Moves by calendar days, whatever the clock does in between. */
 export const addDays = (d: Date, days: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
 
-export function relativeDay(iso: string): string {
+export function relativeDay(iso: string, today: Date = new Date()): string {
   const d = new Date(iso);
-  const today = new Date();
   const diff = Math.round(
     (new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() -
       new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) /

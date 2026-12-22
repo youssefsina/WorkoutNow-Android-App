@@ -13,7 +13,7 @@
   <img alt="Android and iOS" src="https://img.shields.io/badge/Android_·_iOS-Expo_SDK_58-0A0A0B?style=flat-square" />
   <img alt="Works offline" src="https://img.shields.io/badge/works-offline-d6fb4b?style=flat-square" />
   <img alt="English, French, Arabic" src="https://img.shields.io/badge/EN_·_FR_·_AR-0A0A0B?style=flat-square" />
-  <img alt="Tests 229 passing" src="https://img.shields.io/badge/tests-229_passing-d6fb4b?style=flat-square" />
+  <img alt="Tests 282 passing" src="https://img.shields.io/badge/tests-282_passing-d6fb4b?style=flat-square" />
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0A0A0B?style=flat-square" />
 </p>
 
@@ -32,7 +32,7 @@ WorkoutNow is a strength and cardio companion. Tell it what equipment you have a
 
 It is the native mobile version of the [WorkoutNow web app](https://workoutnow.vercel.app) ([source](https://github.com/youssefsina/WorkoutNow)), with the same workout logic, exercise library and translations. Everything runs and is stored **on your phone**, so it works in a basement gym with no signal.
 
-> **Status: in active development.** Training, cardio and weekly splits are complete: the three-step workout builder, the workout player, heart-rate zones, the interval timer and training plans work end to end, and the Android release build has been tested on the Android emulator. Log history and the profile tab are next (see the [roadmap](#roadmap)). There is no Play Store release yet: you can [build and install the APK](#install-the-apk) or run it with Expo Go.
+> **Status: in active development.** Training, cardio, weekly splits and the training log are complete: the three-step workout builder, the workout player, heart-rate zones, the interval timer, training plans, history and personal records work end to end, and the Android release build has been tested on the Android emulator. The profile tab is next (see the [roadmap](#roadmap)). There is no Play Store release yet: you can [build and install the APK](#install-the-apk) or run it with Expo Go.
 
 ## Screenshots
 
@@ -47,9 +47,10 @@ It is the native mobile version of the [WorkoutNow web app](https://workoutnow.v
   <img src="docs/screenshots/7-cardio-timer.png" width="19%" alt="The cardio interval timer in a Norwegian 4×4 session" />
   <img src="docs/screenshots/8-splits.png" width="19%" alt="The Splits tab: the followed plan on this week's dates" />
   <img src="docs/screenshots/9-today.png" width="19%" alt="Today's workout from the plan on the Train tab" />
+  <img src="docs/screenshots/10-log.png" width="19%" alt="The Log tab: 13 weeks of training days, this week's sessions, lifted volume and cardio minutes" />
 </p>
 
-<p align="center"><sub>Equipment · Muscles · Your workout · The workout player · The same player in Arabic · Cardio · The interval timer · Your week · Today's workout. Release build on Android 17.</sub></p>
+<p align="center"><sub>Equipment · Muscles · Your workout · The workout player · The same player in Arabic · Cardio · The interval timer · Your week · Today's workout · Your training log. Release build on Android 17.</sub></p>
 
 ## How it works
 
@@ -91,6 +92,14 @@ It is the native mobile version of the [WorkoutNow web app](https://workoutnow.v
 - **Follow one** and the Splits tab puts it on this week's dates: what is done, what is today, when you rest. It fills itself in from the workouts you log.
 - **Today's workout on the Train tab**, one tap from being built with your equipment. On rest days it says so.
 - **Train any day you like.** Tap a day in any split to build it now. A missed day doesn't shift the rest of the week.
+
+### See your progress
+
+- **13 weeks at a glance.** A calendar with a dot per day: strength, cardio, or both. Tap a day to see what you did.
+- **This week in numbers:** sessions, your streak in weeks, the volume you lifted in the last 7 days, and cardio minutes against the WHO target.
+- **Your whole history,** newest first. Open a workout for every set, or a cardio session for its zones, intervals and calories. Delete one and every number is worked out again.
+- **Personal records:** your best lift for each exercise with its estimated one-rep max, in kilograms or pounds.
+- **Saved exercises** with photos, one tap from their guide.
 
 ### Built to be reliable
 
@@ -146,7 +155,7 @@ The first launch takes a moment while the exercise library is installed on the p
 - [x] **Design:** the web app's look on Android: its typefaces, blue ambient glow, header and floating tab bar, mirrored in Arabic.
 - [x] **Cardio:** heart-rate zones, seven sessions with machine settings, the interval timer, weekly minutes.
 - [x] **Splits:** six weekly splits, a plan on real dates, today's workout on the Train tab.
-- [ ] **Log:** workout history and personal bests.
+- [x] **Log:** a 13-week training calendar, weekly numbers, full history, personal records and saved exercises.
 - [ ] **Me:** goal, profile, daily targets, body-weight chart, PDF reports, light theme.
 - [ ] **Accounts (optional):** sign in to back up and sync across devices. The app will always work without an account.
 - [ ] **Release:** Play Store build.
@@ -187,7 +196,7 @@ There are no custom native modules: everything runs in Expo Go.
 
 ```
 src/
-├── app/         Routes: tabs, the workout player, exercise detail, cardio plan and timer
+├── app/         Routes: tabs, the workout player, exercise detail, cardio plan and timer, history, saved exercises
 ├── features/    Screens by area: train, session, exercise, cardio, splits, log, me
 ├── components/  Shared UI kit, icons, exercise images
 ├── core/        Workout logic shared with the web app: generator, prescriptions, records
@@ -204,7 +213,7 @@ The full technical write-up is in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ### Quality
 
-Every change is checked with a strict typecheck, lint with zero warnings, **229 automated tests** and Expo Doctor. The tests run against a real SQLite engine with the network disabled. They cover:
+Every change is checked with a strict typecheck, lint with zero warnings, **282 automated tests** and Expo Doctor. The tests run against a real SQLite engine with the network disabled. They cover:
 
 - migrations and seeding;
 - sync conflict rules;
@@ -213,6 +222,7 @@ Every change is checked with a strict typecheck, lint with zero warnings, **229 
 - the design system: fonts, theme tokens, the header and the tab bar, mirrored in Arabic;
 - heart-rate zones, every cardio protocol, the machine equations, and the interval timer through pauses and restarts;
 - the weekly plan: every split, starting midweek, week and year changes, and two years of days in ten time zones with their clock changes;
+- the training log: week, streak and calendar maths in several time zones, records checked against the web app's calculation, deleting, and histories of thousands of sessions;
 - tap-through tests of the Train flow, splits, the exercise guide and the workout player, including French and Arabic;
 - the translations working without the `Intl` features that Android's JavaScript engine lacks.
 

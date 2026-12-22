@@ -1,7 +1,8 @@
 // Logged workouts (strength and cardio). Sessions are stored normalised (session → exercises →
 // sets) for history and personal-best queries, and exposed as the shared LoggedSession shape.
 
-import type { LoggedSession, LoggedSet } from "@/core/types";
+import type { Lift } from "@/core/progress";
+import type { LoggedCardio, LoggedSession, LoggedSet, SessionHead } from "@/core/types";
 import type { Goal } from "@/core/training";
 import { clock } from "@/lib/clock";
 import { resolveConflict, type Resolution } from "@/sync/conflict";
@@ -36,6 +37,32 @@ interface SetRow {
 }
 
 const COLS = "id, kind, title, completed_at, duration_min, volume_kg, goal, cardio_json, synced_at";
+
+/** Damaged details must not hide the session, or keep the rest of the history from loading. */
+function readCardio(json: string): LoggedCardio | undefined {
+  try {
+    const c = JSON.parse(json) as LoggedCardio | null;
+    if (!c || typeof c !== "object") return undefined;
+    const minutes: unknown[] = Array.isArray(c.zoneMinutes) ? c.zoneMinutes : [];
+    return { ...c, zoneMinutes: [0, 1, 2, 3, 4].map((i) => (typeof minutes[i] === "number" ? minutes[i] : 0)) };
+  } catch {
+    return undefined;
+  }
+}
+
+function toHead(r: SessionRow): SessionHead {
+  const cardio = r.cardio_json ? readCardio(r.cardio_json) : undefined;
+  return {
+    id: r.id,
+    kind: r.kind,
+    title: r.title,
+    completedAt: r.completed_at,
+    durationMin: r.duration_min,
+    volumeKg: r.volume_kg,
+    ...(r.goal ? { goal: r.goal as Goal } : {}),
+    ...(cardio ? { cardio } : {}),
+  };
+}
 
 async function writeChildren(tx: Db, s: LoggedSession) {
   // Explicit child deletes: cascades are not relied on inside transactions (see Db.transaction).
@@ -99,18 +126,7 @@ export function sessionsRepository(db: Db) {
         sets: setsBy.get(`${e.session_id}#${e.position}`) ?? [],
       });
     }
-    return rows.map((r) => ({
-      id: r.id,
-      kind: r.kind,
-      title: r.title,
-      completedAt: r.completed_at,
-      durationMin: r.duration_min,
-      volumeKg: r.volume_kg,
-      exercises: exBy.get(r.id) ?? [],
-      ...(r.goal ? { goal: r.goal as Goal } : {}),
-      ...(r.cardio_json ? { cardio: JSON.parse(r.cardio_json) } : {}),
-      synced: r.synced_at != null,
-    }));
+    return rows.map((r) => ({ ...toHead(r), exercises: exBy.get(r.id) ?? [], synced: r.synced_at != null }));
   }
 
   return {
@@ -126,20 +142,63 @@ export function sessionsRepository(db: Db) {
       });
     },
 
-    /** Most recent first. `before` (ISO date) pages through older history. */
-    async list({ limit = 50, before }: { limit?: number; before?: string } = {}): Promise<LoggedSession[]> {
+    /**
+     * Most recent first. `before` (ISO date) pages through older history; with `beforeId`, sessions
+     * that finished at the same moment as the last one shown aren't skipped.
+     */
+    async list({ limit = 50, before, beforeId }: { limit?: number; before?: string; beforeId?: string } = {}): Promise<LoggedSession[]> {
       const params: BindValue[] = [];
       let where = "deleted_at IS NULL";
-      if (before) {
+      if (before && beforeId) {
+        where += " AND completed_at <= ? AND (completed_at < ? OR id < ?)";
+        params.push(before, before, beforeId);
+      } else if (before) {
         where += " AND completed_at < ?";
         params.push(before);
       }
       params.push(limit);
       const rows = await db.getAllAsync<SessionRow>(
-        `SELECT ${COLS} FROM sessions WHERE ${where} ORDER BY completed_at DESC LIMIT ?`,
+        `SELECT ${COLS} FROM sessions WHERE ${where} ORDER BY completed_at DESC, id DESC LIMIT ?`,
         params
       );
       return hydrate(rows);
+    },
+
+    /** Sessions since an ISO date without their exercises, most recent first. */
+    async heads(since: string): Promise<SessionHead[]> {
+      const rows = await db.getAllAsync<SessionRow>(
+        `SELECT ${COLS} FROM sessions WHERE deleted_at IS NULL AND completed_at >= ? ORDER BY completed_at DESC, id DESC`,
+        [since]
+      );
+      return rows.map(toHead);
+    },
+
+    /** When every session finished, most recent first. Read from the index alone. */
+    async completionTimes(): Promise<string[]> {
+      const rows = await db.getAllAsync<{ completed_at: string }>("SELECT completed_at FROM sessions WHERE deleted_at IS NULL ORDER BY completed_at DESC");
+      return rows.map((r) => r.completed_at);
+    },
+
+    /**
+     * The heaviest set at each number of reps, per exercise, across all history. For a given number
+     * of reps more weight is always the better lift, so the best lift of an exercise is among these
+     * whatever the formula: `bestLifts` picks it. Ordered like `list`, so equal lifts resolve the same way.
+     */
+    async topLifts(): Promise<Lift[]> {
+      return db.getAllAsync<Lift>(
+        `SELECT id, name, weightKg, reps, date FROM (
+           SELECT se.exercise_id AS id, se.name AS name, x.weight_kg AS weightKg, x.reps AS reps, s.completed_at AS date,
+                  s.id AS session, x.exercise_position AS ep, x.position AS sp,
+                  ROW_NUMBER() OVER (
+                    PARTITION BY se.exercise_id, x.reps
+                    ORDER BY x.weight_kg DESC, s.completed_at DESC, s.id DESC, x.exercise_position, x.position
+                  ) AS place
+           FROM session_sets x
+           JOIN session_exercises se ON se.session_id = x.session_id AND se.position = x.exercise_position
+           JOIN sessions s ON s.id = x.session_id
+           WHERE s.deleted_at IS NULL AND s.kind = 'strength' AND x.weight_kg > 0 AND x.reps > 0
+         ) WHERE place = 1 ORDER BY date DESC, session DESC, ep, sp`
+      );
     },
 
     async get(id: string): Promise<LoggedSession | null> {

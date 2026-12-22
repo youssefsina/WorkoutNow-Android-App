@@ -6,30 +6,46 @@ import type { FavoriteExercise, LoggedSession } from "@/core/types";
 import { repos } from "@/db";
 import type { WeightEntry } from "@/db/repositories";
 
-const HISTORY_PAGE = 100;
+/** Sessions kept in memory at once, and added by each `loadOlder`. */
+export const HISTORY_PAGE = 100;
 
 interface LogState {
+  /** The most recent sessions. A new array whenever anything in the history changed. */
   sessions: LoggedSession[];
+  /** Sessions before those, as far as the history was scrolled. */
+  older: LoggedSession[];
+  /** All sessions in the history, loaded or not. */
+  total: number;
   favorites: FavoriteExercise[];
   weights: WeightEntry[];
   pendingSync: number;
   hydrated: boolean;
   hydrate(): Promise<void>;
   saveSession(session: LoggedSession): Promise<void>;
-  removeSession(id: string): Promise<void>;
+  /** False if it was already gone. */
+  removeSession(id: string): Promise<boolean>;
+  loadOlder(): Promise<void>;
   toggleFavorite(fav: FavoriteExercise): Promise<boolean>;
+  removeFavorite(id: string): Promise<void>;
   logWeight(date: string, kg: number): Promise<void>;
   removeWeight(date: string): Promise<void>;
 }
 
-export const useLogStore = create<LogState>((set) => {
+export const useLogStore = create<LogState>((set, get) => {
   const pending = () => repos().syncQueue.count();
-  const refreshSessions = async () => set({ sessions: await repos().sessions.list({ limit: HISTORY_PAGE }), pendingSync: await pending() });
+  const latest = async () => {
+    const r = repos();
+    const [sessions, total, pendingSync] = await Promise.all([r.sessions.list({ limit: HISTORY_PAGE }), r.sessions.count(), pending()]);
+    return { sessions, total, pendingSync };
+  };
+  let loadingOlder = false;
   const refreshFavorites = async () => set({ favorites: await repos().favorites.list(), pendingSync: await pending() });
   const refreshWeights = async () => set({ weights: await repos().weights.list(), pendingSync: await pending() });
 
   return {
     sessions: [],
+    older: [],
+    total: 0,
     favorites: [],
     weights: [],
     pendingSync: 0,
@@ -37,29 +53,48 @@ export const useLogStore = create<LogState>((set) => {
 
     async hydrate() {
       const r = repos();
-      const [sessions, favorites, weights, pendingSync] = await Promise.all([
-        r.sessions.list({ limit: HISTORY_PAGE }),
-        r.favorites.list(),
-        r.weights.list(),
-        r.syncQueue.count(),
-      ]);
-      set({ sessions, favorites, weights, pendingSync, hydrated: true });
+      const [recent, favorites, weights] = await Promise.all([latest(), r.favorites.list(), r.weights.list()]);
+      set({ ...recent, older: [], favorites, weights, hydrated: true });
     },
 
     async saveSession(session) {
       await repos().sessions.save(session);
-      await refreshSessions();
+      // Older pages would leave a gap where the last recent session was; they load again on demand.
+      set({ ...(await latest()), older: [] });
     },
 
     async removeSession(id) {
-      await repos().sessions.remove(id);
-      await refreshSessions();
+      const removed = await repos().sessions.remove(id);
+      const recent = await latest();
+      // An older session moves up into the recent ones when one of those is deleted.
+      const shown = new Set([id, ...recent.sessions.map((s) => s.id)]);
+      set((s) => ({ ...recent, older: s.older.filter((x) => !shown.has(x.id)) }));
+      return removed;
+    },
+
+    async loadOlder() {
+      const { sessions, older, total } = get();
+      const last = older.at(-1) ?? sessions.at(-1);
+      if (loadingOlder || !last || sessions.length + older.length >= total) return;
+      loadingOlder = true;
+      try {
+        const page = await repos().sessions.list({ limit: HISTORY_PAGE, before: last.completedAt, beforeId: last.id });
+        // Skipped if the history changed meanwhile: the page may no longer follow what is shown.
+        if (get().sessions === sessions) set({ older: [...older, ...page] });
+      } finally {
+        loadingOlder = false;
+      }
     },
 
     async toggleFavorite(fav) {
       const on = await repos().favorites.toggle(fav);
       await refreshFavorites();
       return on;
+    },
+
+    async removeFavorite(id) {
+      await repos().favorites.remove(id);
+      await refreshFavorites();
     },
 
     async logWeight(date, kg) {
