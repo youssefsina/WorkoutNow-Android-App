@@ -15,7 +15,7 @@ How the app is built: data model, offline storage, the prepared sync design, sta
 **Runtime:**
 - `expo`, `react`, `react-native`
 - Navigation: `expo-router`, plus its required peers `expo-linking`, `expo-constants`, `react-native-screens`, `react-native-safe-area-context` and `react-dom` (used by the router's web fallback).
-- App shell: `expo-splash-screen`, `expo-status-bar`, `expo-system-ui` (applies the dark root background).
+- App shell: `expo-splash-screen`, `expo-status-bar`, `expo-navigation-bar` (added in Phase 9: the colour of the system's navigation icons), `expo-system-ui` (the background behind the app, in the colour of the theme).
 - Data: `expo-sqlite`, `expo-secure-store`, `expo-crypto` (UUIDs).
 - UI: `nativewind`, `tailwindcss`, `react-native-reanimated`, `react-native-worklets`.
 - State: `zustand`.
@@ -60,7 +60,7 @@ src/
 │   └── me/              MeScreen and its cards (goal, profile, targets, plan, weight, report), ProfileScreen, report/ (data, HTML page, export)
 ├── components/          Shared UI: ui/ (Screen, Text, Button, IconButton, Chip, Progress, Ring, Card, NumberField…),
 │                        shell/ (AppHeader, TabBar, Logo, metrics), icons/, LanguageOptions, ResumeCard, ExerciseImage,
-│                        Toast, BootError
+│                        Confirm (the question before something is lost), Toast, BootError
 ├── core/                Platform-independent workout logic ported from the web app
 │                        (generator, training, cardio, machines, splits, profile, progress, dates, types),
 │                        plus catalog (counts, workout titles), workoutSession and cardioRun (the pure models
@@ -70,9 +70,9 @@ src/
 ├── sync/                Outbox-based sync engine, conflict resolution, transport contract
 ├── stores/              Zustand stores (app, log, train, session, profile, cardio) and persist (debounced saves to SQLite)
 ├── i18n/                Translator, formatting, en/fr/ar dictionaries (shared with the web)
-├── theme/               palette.json (single source of colours), tokens.ts, fonts.ts, ThemeProvider.tsx
+├── theme/               palette.json (single source of colours), tokens.ts, fonts.ts, ThemeProvider.tsx, system.ts
 ├── config/              Public env config
-├── lib/                 ids, clock, secureStorage
+├── lib/                 ids, clock, nav (opening and closing screens, once per tap), secureStorage
 ├── hooks/               useT, useLocale (locale, RTL, localised exercise text, numbers), useNow, useKeyboardVisible, useTight
 ├── test/                Node SQLite driver and test helpers
 └── __tests__/           Unit and integration tests
@@ -96,7 +96,7 @@ Boot sequence (`src/stores/app.ts` → `src/db/index.ts`):
 1. Open `workoutnow.db` with `PRAGMA journal_mode = WAL; foreign_keys = ON`.
 2. Run pending migrations.
 3. Seed the exercise library if the bundled dataset changed.
-4. Restore the saved language, or use the device language.
+4. Restore the saved theme and language, or start in dark and in the device's language.
 5. Load the training log into the store.
 6. Hide the splash screen.
 
@@ -104,7 +104,7 @@ If any step fails, a retry screen is shown and no data is deleted.
 
 ### Database schema and migrations
 
-Migrations live in `src/db/migrations.ts`. They are forward-only and tracked with `PRAGMA user_version`. Each migration runs in a transaction together with its version bump, so a failed migration leaves the previous version intact. The app refuses to open a database written by a newer version.
+Migrations live in `src/db/migrations.ts`. They are forward-only and tracked with `PRAGMA user_version`. Each migration runs in a transaction together with its version bump, so a failed migration leaves the previous version intact. The app refuses to open a database written by a newer version. **To change the schema**, add a migration at the end of the list with the next number, and never edit one that has been released: phones run only the ones they are missing.
 
 | Table | Purpose |
 | --- | --- |
@@ -251,12 +251,18 @@ Differences from the web: the report also has the split and a cardio summary, an
 
 ### Theme
 
-`src/theme/palette.json` is the single source of colours. It is the web app's dark graphite + volt palette, with the light palette included for later. `ThemeProvider`, at the root, hands the current scheme to components in two ways:
+`src/theme/palette.json` is the single source of colours. It is the web app's graphite + volt palette, dark and light. The button in the header switches between them; the choice is kept in SQLite (`theme` in `settings`) and dark is the default, as on the web. `ThemeProvider`, at the root, hands the current scheme to components in two ways, so a switch reaches every screen at once, those underneath included:
 
 - **Classes.** `tailwind.config.js` maps each token to a CSS variable (`bg-surface`, `text-accent`, `bg-on-accent/60`…), and the provider sets the variables.
 - **Values.** `useTheme()` returns the palette for SVG, shadows and native props. `Icon` and `Ring` take a token name (`color="onAccent"`) rather than a colour.
 
-`src/theme/tokens.ts` also holds the type scale, the shadows, the screen glow and the motion settings. Components contain no colour literals; the `designSystem` suite fails if one appears. **To add the light theme**, store the user's choice and pass it as `scheme` to `ThemeProvider`; until then the header's theme button says that the light theme is coming.
+`src/theme/tokens.ts` also holds the type scale, the shadows, the screen glow and the motion settings. Components contain no colour literals; the `designSystem` suite fails if one appears.
+
+**Readable colours.** Volt green, orange and the lighter zone colours can fill a shape in both themes, but can't be read as text on a light surface. Each has a `…Strong` form for text, thin lines and small icons (`accentStrong`, `emberStrong`, `z1Strong`…): the same colour in the dark theme, a darker one in the light theme. The suite checks that text reaches a contrast of 4.5:1 on every surface it is used on, in both themes, and that components name the readable form.
+
+**What Android draws.** `applySystemTheme` (`src/theme/system.ts`) puts the app in the chosen theme for Android too, whatever the phone's own setting, for what Android draws inside it (such as the menu on selected text) and for the background behind it. Things that belong to other apps, such as the keyboard and the share sheet, follow the phone. `<StatusBar>` and `<NavigationBar>` in the root layout set the colour of the system's icons. The splash screen is always dark, because Android shows it before the app can read the choice.
+
+**Questions** ("Discard this workout?") use `confirm()` from `src/components/Confirm.tsx`, not React Native's `Alert`. Android's dialog has its own colours and font, puts an Arabic title on the left, and stays open when back is pressed.
 
 The blue glow is two static gradients (React Native's `experimental_backgroundImage`). The web blurs what is behind its header and bars; the app uses solid surfaces instead, because live blur is expensive on Android.
 
@@ -283,6 +289,14 @@ English, French and Arabic, using the same dictionaries as the web app plus a sm
 
 Arabic mirrors the layout without `I18nManager` or an app reload: each screen sets `direction: "rtl"`, the `Text` component right-aligns and drops letter-spacing and upper-casing (which Arabic doesn't use), and icons that point along the reading direction (arrows and side chevrons) are flipped, but not others such as Play, Swap or the logo. The body map is never mirrored. Numbers typed in inputs stay left-to-right.
 
+### Opening screens once
+
+Android delivers both taps of a double tap before the new screen covers the button. Buttons that open or close a screen go through `src/lib/nav.ts` (`openScreen`, `closeScreen`, `once`), which ignores a second request while a screen is still moving. Tabs don't need it: switching to the current tab does nothing.
+
+### Saving
+
+The stores for work in progress (Train, the player, cardio, the profile) save themselves to SQLite a moment after each change, and at once when it matters (a set is ticked, a workout ends) or when the app leaves the screen (`src/stores/persist.ts`). A write that fails stays pending and is tried again with the next one.
+
 ## Configuration
 
 Copy `.env.example` to `.env.local`. Every value is optional: the app runs fully offline without any of them.
@@ -302,7 +316,7 @@ App identity is set in `app.json`:
 
 ## Testing and verification
 
-349 tests in 25 suites, all in Node with the network disabled. `jest.setup.ts` replaces `fetch` with a function that fails the test if anything tries to go online.
+400 tests in 28 suites, all in Node with the network disabled. `jest.setup.ts` replaces `fetch` with a function that fails the test if anything tries to go online.
 
 | Suite | Covers |
 | --- | --- |
@@ -314,13 +328,16 @@ App identity is set in `app.json`:
 | `offline` | Cold start on a real database file: migrate, seed, write, "kill" the app, reopen with no re-seed and all data intact; workout generation with no network |
 | `core` | Ported logic: prescriptions, generator constraints and swaps, cardio zones and sessions, e1RM and bests, targets and BMI, splits, i18n coverage (every key used in the code has a text) and locale choice |
 | `platform` | Env gating, UUIDs and day ids, chunked SecureStore storage |
-| `stores` | Boot to ready, boot failure, language persistence, write-through log actions |
+| `stores` | Boot to ready, boot failure (in the chosen language and theme), language and theme persistence, a damaged value, write-through log actions |
 | `screens` | Tab screens render; language switching, and Arabic text aligned by layout direction rather than `textAlign`; boot error retry |
 | `hermes` | Plural rules match `Intl.PluralRules` for English, French and Arabic; the translations work with `Intl.PluralRules` and `Intl.ListFormat` removed, as on Android's Hermes engine, and lists read the same |
 | `workoutSession` | Catalog counts match the generator; workout titles; the player model: set pre-fill (also while typing one keystroke at a time), target reps, add/remove sets, navigation, volume, finishing in kg and lb, validation |
-| `phase2Stores` | Train store (errors, generation, goal and count rebuilds, swap, alternatives, replace, reorder, remove); session store (rest timer, auto-advance, finish to SQLite and the sync queue with records, pounds, discard); **an unfinished workout and the Train flow restored after the app is killed** (real database file); damaged saved state ignored |
-| `designSystem` | Dark and light define the same tokens; no colour literals in components; a font file for every weight used, and a system-font fallback; typefaces per language; the header's language menu, source link (and its failure) and theme message; the tab bar's active tab, navigation and Arabic order |
-| `phase2Screens` | The whole Train flow by taps, in English and Arabic; resume and replace prompts; exercise detail in French with instructions, favourite and swapping in an alternative; unknown exercise; the player: previous values, inputs, pre-fill, ticking, volume, rest timer, sets, navigation, units, finish with records, empty and discard; rest countdown beeps and the end signal, and no beep for a rest that ended in the background |
+| `phase2Stores` | Train store (errors, generation, goal and count rebuilds, swap, alternatives, replace, reorder, remove); session store (rest timer, auto-advance, finish to SQLite and the sync queue with records, pounds, discard); **an unfinished workout and the Train flow restored after the app is killed** (real database file); a saved workout not offered again; a failed write tried again; damaged saved state ignored |
+| `designSystem` | Dark and light define the same tokens; no colour literals in components; a font file for every weight used, and a system-font fallback; typefaces per language; the header's language menu and source link (and its failure); **switching the theme, keeping it, and a switch that can't be saved; readable contrast in both themes**; the tab bar's active tab, its sliding highlight, navigation and Arabic order |
+| `nav` | A second tap while a screen opens or closes, a failed start, screens opened one after the other |
+| `confirm` | The question before something is lost: going ahead once, cancelling with the button, a tap outside and back; both themes; Arabic |
+| `release` | Signing with the upload key or the debug key, a changed Expo template, one version everywhere, permissions, keys kept out of Git |
+| `phase2Screens` | The whole Train flow by taps, in English and Arabic; resume and replace prompts; exercise detail in French with instructions, favourite and swapping in an alternative; unknown exercise; a double tap starting one workout; the player: previous values, inputs, Arabic digits, French decimals, pre-fill, ticking, volume, rest timer, sets, navigation, units, finish with records, empty and discard; the rest hint shown only where it fits; rest countdown beeps and the end signal, and no beep for a rest that ended in the background |
 | `cardioCore` | Maximum heart rate, zone boundaries with and without a resting rate, unusable values; profile validation; the structure and duration of all seven protocols; machine settings checked against the ACSM equations, limits and missing inputs; the timer: start, pause, resume, skip, finish, keep going, clock changes, end dates, damaged state; weekly totals |
 | `cardioScreens` | On a real database: **a running and a paused session restored after the app is killed**, leftovers cleared, one record however often it is saved, a failed save kept, strength workouts untouched; the Cardio tab, plan and timer by taps, sounds and screen lock, pounds, Arabic |
 | `planCore` | The six splits day by day against the web's, translated in full; the week's statuses, starting midweek and on a Sunday, week, month and year changes, week numbers, a start date in the future; matching workouts by local date in several time zones; **every day of two years in ten time zones**, including clocks that skip midnight; plan validation |
@@ -378,7 +395,7 @@ Bugs found on the emulator and fixed in Phase 3. None of them showed up in Jest,
 - The keyboard stayed open over the rest timer after a set was ticked, and came back when the app was resumed.
 - The "Set" column header broke mid-word in French and Arabic.
 
-`scripts/build-apk.sh` also restores `package.json` if prebuild fails, since prebuild rewrites its `android` and `ios` scripts.
+`scripts/build-android.sh` (then `build-apk.sh`) also restores `package.json` if prebuild fails, since prebuild rewrites its `android` and `ios` scripts.
 
 ### Phase 4 results (22 Dec 2026)
 
@@ -463,13 +480,30 @@ Found on the emulator and fixed in Phase 8:
 - At 320 dp with large text, French words broke inside the profile and target tiles; they now use the full width.
 - A weight's error message was hidden by the keyboard; it now takes the place of the label above the field.
 
+### Phase 9 results (22 Dec 2026)
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Pass, 0 errors (strict) |
+| `npm run lint` | Pass, 0 errors, 0 warnings |
+| `npm test` | Pass, 400 of 400 tests in 28 suites (Phase 8: 349 in 25). None removed; the tests that answered Android's dialog now answer the app's own |
+| `npx expo-doctor` | Pass, 20 of 20 checks |
+| `npm run data:manifest -- --check` | Pass, 654 exercises |
+| `npm run build:release` | Pass from a clean prebuild: `workoutnow-1.0.0.apk` and `workoutnow-1.0.0.aab`, about 57 and 59 MB, version 1.0.0 (2), signed with the debug key |
+| APK and App Bundle contents | Target API 36, minimum 24; no permission beyond those of Phase 8; 16 KB alignment of the APK and of every 64-bit library; `bundletool validate`; no key files, no cloud address or key in the JavaScript |
+| Signing | Tried with a real Gradle run: no `keystore.properties` gives the debug key, a complete one its own key, an incomplete one stops the build |
+| Emulator, Android 17 | First install, update from 0.1.0 with data, and the APKs made from the App Bundle; both themes in English, French and Arabic; see [ANDROID.md](ANDROID.md#tested-environment) |
+
+What was found and fixed is in [PHASE-9-AUDIT.md](PHASE-9-AUDIT.md). Three of those only showed on the screen, not in the code: French and large text cut short in the player and its rest bar, digits from an Arabic keyboard ignored, and the tab bar's highlight swinging past the tab because Reanimated assumes a heavier spring than the web.
+
 ### Pending manual verification
 
-The Phase 3 to 8 release APKs were tested by hand on an Android 17 emulator; [docs/ANDROID.md](ANDROID.md#tested-environment) lists what was covered. These still need a physical device:
+The Phase 3 to 9 release APKs were tested by hand on an Android 17 emulator; [docs/ANDROID.md](ANDROID.md#tested-environment) lists what was covered. These still need a physical device:
 
 - [ ] Rest-timer and cardio-timer sound (the emulator had no audio), with music playing, and with the ringer silenced on iOS, where the beeps are muted by design.
 - [ ] How the vibrations feel (Android recorded them on the emulator).
 - [ ] The screen staying on during a long workout.
 - [ ] A 32-bit (`armeabi-v7a`) phone; phones with a camera cutout.
 - [ ] Android 11 and older, where React Native cannot turn photos grey: unselected equipment and list photos stay in colour there.
+- [ ] The keyboard, the back gesture and the share sheet of a phone maker's own Android (Samsung, Xiaomi…). The [phone checklist](PHONE-CHECKLIST.md) covers all of this in order.
 - [ ] iOS: Expo Go and a standalone build, the header and floating tab bar, the Arabic layout.
