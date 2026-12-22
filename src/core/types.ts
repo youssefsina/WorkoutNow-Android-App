@@ -72,6 +72,12 @@ export interface LoggedSession {
 /** A session without its exercises: enough for totals and the calendar, and much cheaper to load. */
 export type SessionHead = Omit<LoggedSession, "exercises" | "synced">;
 
+/** Body weight on one local calendar day ("2026-12-22"). */
+export interface WeightEntry {
+  date: string;
+  kg: number;
+}
+
 export interface FavoriteExercise {
   id: string;
   name: string;

@@ -53,6 +53,7 @@ function Navigator() {
         <Stack.Screen name="session" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom", gestureEnabled: false }} />
         <Stack.Screen name="cardio-plan/[id]" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
         <Stack.Screen name="cardio-run" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom", gestureEnabled: false }} />
+        <Stack.Screen name="profile" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
         <Stack.Screen name="exercise/[id]" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
       </Stack>
       <ToastHost />

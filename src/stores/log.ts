@@ -2,9 +2,9 @@
 // queues the change for sync) and then refreshes the affected slice from the database, so the
 // store never drifts from what is persisted.
 import { create } from "zustand";
-import type { FavoriteExercise, LoggedSession } from "@/core/types";
+import type { FavoriteExercise, LoggedSession, WeightEntry } from "@/core/types";
 import { repos } from "@/db";
-import type { WeightEntry } from "@/db/repositories";
+import { useProfileStore } from "./profile";
 
 /** Sessions kept in memory at once, and added by each `loadOlder`. */
 export const HISTORY_PAGE = 100;
@@ -17,6 +17,7 @@ interface LogState {
   /** All sessions in the history, loaded or not. */
   total: number;
   favorites: FavoriteExercise[];
+  /** One per day, oldest first. */
   weights: WeightEntry[];
   pendingSync: number;
   hydrated: boolean;
@@ -27,7 +28,9 @@ interface LogState {
   loadOlder(): Promise<void>;
   toggleFavorite(fav: FavoriteExercise): Promise<boolean>;
   removeFavorite(id: string): Promise<void>;
+  /** Adds or replaces the entry of that day. The newest entry is also the weight in the profile. */
   logWeight(date: string, kg: number): Promise<void>;
+  /** Deleting the newest entry puts the one before it in the profile. */
   removeWeight(date: string): Promise<void>;
 }
 
@@ -100,11 +103,16 @@ export const useLogStore = create<LogState>((set, get) => {
     async logWeight(date, kg) {
       await repos().weights.set(date, kg);
       await refreshWeights();
+      const latest = get().weights.at(-1);
+      if (latest?.date === date) useProfileStore.getState().update({ weightKg: latest.kg });
     },
 
     async removeWeight(date) {
+      const wasLatest = get().weights.at(-1)?.date === date;
       await repos().weights.remove(date);
       await refreshWeights();
+      const latest = get().weights.at(-1);
+      if (wasLatest && latest) useProfileStore.getState().update({ weightKg: latest.kg });
     },
   };
 });

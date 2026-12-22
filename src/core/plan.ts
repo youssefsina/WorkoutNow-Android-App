@@ -6,6 +6,7 @@
 // time zones and daylight saving can't shift a day.
 
 import { addDays, dayId, parseDayId, startOfWeek } from "./dates";
+import { recommendSplit, type Profile } from "./profile";
 import { SPLITS, type Split, type SplitDay } from "./splits";
 import type { LoggedSession } from "./types";
 
@@ -28,6 +29,9 @@ export interface PlanDay {
 }
 
 export const findSplit = (id: string | undefined): Split | undefined => SPLITS.find((s) => s.id === id);
+
+/** The split that fits the profile, once the training days or the experience are known. */
+export const recommendedSplit = (p: Profile): Split | undefined => (p.daysPerWeek || p.experience ? findSplit(recommendSplit(p)) : undefined);
 
 export const weekdayOf = (d: Date) => (d.getDay() + 6) % 7;
 

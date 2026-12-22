@@ -3,8 +3,7 @@ import { ScrollView, View } from "react-native";
 import { Chip } from "@/components/ui/Button";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
-import { findSplit } from "@/core/plan";
-import { recommendSplit } from "@/core/profile";
+import { findSplit, recommendedSplit } from "@/core/plan";
 import { SPLITS } from "@/core/splits";
 import { useIsRTL } from "@/hooks/useLocale";
 import { useT } from "@/hooks/useT";
@@ -20,7 +19,7 @@ export function SplitsScreen() {
   const [days, setDays] = useState(0);
   const profile = useProfileStore((s) => s.profile);
   const plan = findSplit(profile.plan);
-  const recommended = profile.daysPerWeek || profile.experience ? recommendSplit(profile) : null;
+  const recommended = recommendedSplit(profile)?.id;
   const list = useMemo(() => {
     const rank = (id: string) => (id === plan?.id ? 0 : id === recommended ? 1 : 2);
     return SPLITS.filter((s) => !days || s.daysPerWeek === days).sort((a, b) => rank(a.id) - rank(b.id));

@@ -158,6 +158,8 @@ What was checked on the emulator:
 - **Cardio:** heart-rate fields, the five zones, the weekly target, the list of all seven sessions, plans with bike settings and body weight; the interval timer (start, pause, resume, skip, finish, keep going, save), going to the home screen and back, and force-stopping both a running and a paused session (the running one had moved on by the time that passed, the paused one had not); the saved session counted once after a relaunch.
 - **Splits:** all six splits browsed, followed and switched between; the week on dates with workouts done, missed, before the start and rest days; midnight passing with the tab open; the plan after a force-stop, and in its second week across the new year (the emulator's clock was moved); a day opened with and without equipment chosen; today's workout from the card on Train to the player, saved, and shown as done; the rest-day card; stopping the plan and dismissing the card that suggests one.
 - **Log:** the dashboard with 20 sessions over seven weeks (the emulator's clock was moved to log the earlier ones); picking days on the calendar and stepping through them; sessions this week, streak, volume and cardio minutes compared with the sessions; a finished strength workout and a finished cardio session counted at once, a discarded workout not counted; the history with strength and cardio details; cancelling and confirming a deletion; saving, opening and removing saved exercises; personal records; kg and lb; everything still there after a force-stop and an update of the app, and with airplane mode on.
+- **Me:** the missing-information prompts, then goal, sex, age, height, weight, target weight, experience, training days and activity entered with the number keyboard, invalid entries included; daily targets compared with a calculation by hand; the recommended split changing with the preferences, followed after confirming, and shown in Splits and Train; the resting heart rate and cardio target still there in Cardio; 13 weigh-ins over 45 days, several taps on Log saving one, the point picker, deleting an entry, kg and lb; everything still there after a force-stop.
+- **PDF report:** shared through Android's share sheet and saved to a folder (and cancelled), in English, French and Arabic, in kg and lb, with airplane mode on, and with the system font at 1.5× (the same pages). The saved files were opened on a computer to check the pages, the text and the order of Arabic numbers.
 - **Languages:** English, French and Arabic, with every screen, the header and the tab bar laid out right to left in Arabic.
 - **Header and tab bar:** the language menu, the source link (opens the browser, and back returns to the app), all five tabs, the back button (returns to Train), gesture and three-button navigation.
 - **Screen sizes:** 411 dp wide, 320 dp wide, and the system font size at 1.5×.
@@ -167,6 +169,7 @@ Not verifiable on the emulator, to check on a real phone:
 - **Sounds of the rest timer and the cardio timer.** The emulator ran without audio. The chime is bundled in the APK and played through `expo-audio`; whether it is heard, and at what volume, needs a phone.
 - **Vibration.** Android's vibrator service recorded the app's vibrations (a short tick when a set is completed, a longer buzz when rest ends), but how they feel needs a phone.
 - **Screen staying on** during a long workout. The app sets Android's keep-screen-on flag while the workout player is open and clears it elsewhere (checked on the emulator), but the emulator never turned its screen off, even with a 15-second timeout, so the effect itself needs a phone.
+- **Sending the report** to another app. The share sheet opened with the PDF; no message was sent from the emulator.
 - **32-bit phones.** The `armeabi-v7a` code is in the APK but only `arm64-v8a` ran on the emulator.
 - Phones with a camera cutout.
 
@@ -180,7 +183,9 @@ Not verifiable on the emulator, to check on a real phone:
 - **Cardio has no live heart rate.** The app shows the target; compare it with your watch or the machine.
 - **A split day's name on a built workout keeps the language it was loaded in**, for the same reason.
 - **The plan counts any strength workout** on a day as that day's workout, as the web app does.
-- **Me is a placeholder** for now, with only the language setting. See the [roadmap](../README.md#roadmap).
+- **The PDF sometimes takes a few seconds.** Android can destroy the hidden page `expo-print` draws the report in before it is done. The app notices and starts again, so it takes about 4 to 6 seconds instead of 1 (see [Me and the PDF report](ARCHITECTURE.md#me-and-the-pdf-report)).
+- **The report is always light**, on white paper, and as long as the history: every workout is in it.
+- **Calories and protein can't be typed in by hand**, as on the web. They follow from the profile.
 - **No iOS build was made or tested** in this phase.
 
 ## Troubleshooting

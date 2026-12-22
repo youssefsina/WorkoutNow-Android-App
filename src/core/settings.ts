@@ -23,7 +23,7 @@ export interface ProfileSettings extends Profile {
   plan?: string;
   /** Local day the plan was started ("2026-12-22"). Only kept with a plan. */
   planSince?: string;
-  /** The user closed the "plan your week" card on the Train tab. */
+  /** The user chose a goal, or closed the "set your goal" card on the Train tab. */
   onboarded?: boolean;
 }
 

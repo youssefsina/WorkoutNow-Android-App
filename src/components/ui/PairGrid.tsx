@@ -1,9 +1,10 @@
 import { Children, type ReactNode } from "react";
 import { View } from "react-native";
 
-/** Two equal columns at any screen width. Rows follow the layout direction. */
-export function PairGrid({ children, gap }: { children: ReactNode; gap: number }) {
+/** Two equal columns at any screen width, or one when asked. Rows follow the layout direction. */
+export function PairGrid({ children, gap, single = false }: { children: ReactNode; gap: number; single?: boolean }) {
   const items = Children.toArray(children);
+  if (single) return <View style={{ gap }}>{items}</View>;
   const rows = Array.from({ length: Math.ceil(items.length / 2) }, (_, r) => items.slice(r * 2, r * 2 + 2));
   return (
     <View style={{ gap }}>

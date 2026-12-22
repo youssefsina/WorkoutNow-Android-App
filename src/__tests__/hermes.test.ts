@@ -39,8 +39,11 @@ describe("without Hermes-missing Intl APIs", () => {
       const ar = i18n.translator("ar");
       const forms = new Set([0, 1, 2, 3, 11, 100].map((n) => ar("common.exercises", { count: n })));
       expect(forms.size).toBeGreaterThanOrEqual(4);
-      i18n.setActiveLocale("en");
-      expect(i18n.fmtList(["Chest", "Back"])).toMatch(/Chest.*Back/);
+      // Written by hand, lists read like the ones Intl makes.
+      for (const locale of LOCALES) {
+        const reference = new (saved.ListFormat as typeof Intl.ListFormat)(INTL[locale], { style: "short", type: "conjunction" });
+        for (const items of [[], ["A"], ["A", "B"], ["A", "B", "C", "D"]]) expect([locale, i18n.fmtList(items, locale)]).toEqual([locale, reference.format(items)]);
+      }
     });
   });
 });
