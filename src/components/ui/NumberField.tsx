@@ -3,6 +3,7 @@ import { TextInput, View } from "react-native";
 import { inRange } from "@/core/settings";
 import { useIsRTL } from "@/hooks/useLocale";
 import { useT } from "@/hooks/useT";
+import { westernDigits } from "@/i18n/digits";
 import { useTheme } from "@/theme/ThemeProvider";
 import { MAX_FONT_SCALE, Text, textStyle } from "./Text";
 
@@ -14,11 +15,16 @@ interface Props {
   range: readonly [number, number];
   placeholder?: string;
   decimal?: boolean;
+  /**
+   * An unfinished or out-of-range entry leaves the value alone: `onChange` is called with a valid
+   * number, or with undefined once the field is emptied.
+   */
+  keep?: boolean;
   testID?: string;
 }
 
 /** Optional number setting. An out-of-range entry stays visible with the accepted range under it, and isn't used. */
-export function NumberField({ label, value, onChange, range, placeholder, decimal, testID }: Props) {
+export function NumberField({ label, value, onChange, range, placeholder, decimal, keep, testID }: Props) {
   const t = useT();
   const theme = useTheme();
   const rtl = useIsRTL();
@@ -35,9 +41,11 @@ export function NumberField({ label, value, onChange, range, placeholder, decima
       <TextInput
         value={draft ?? (value === undefined ? "" : String(value))}
         onChangeText={(text) => {
-          const clean = decimal ? text.replace(/,/g, ".").replace(/[^\d.]/g, "") : text.replace(/\D/g, "");
+          const typed = westernDigits(text);
+          const clean = decimal ? typed.replace(/,/g, ".").replace(/[^\d.]/g, "") : typed.replace(/\D/g, "");
           setDraft(clean);
-          onChange(clean && valid(clean) ? Number(clean) : undefined);
+          if (clean && valid(clean)) onChange(Number(clean));
+          else if (!clean || !keep) onChange(undefined);
         }}
         onFocus={() => setFocused(true)}
         onBlur={() => {

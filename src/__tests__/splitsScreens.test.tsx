@@ -278,14 +278,14 @@ describe("Splits into Train", () => {
     expect(train().title).toBeNull();
   });
 
-  it("without a plan, points to the splits until the card is dismissed for good", async () => {
+  it("without a plan, asks for a goal until the card is dismissed for good", async () => {
     await render(<TrainScreen />);
-    expect(screen.getByText("Plan your week")).toBeTruthy();
+    expect(screen.getByText("Set your goal")).toBeTruthy();
     expect(screen.getByText("What can you train with?")).toBeTruthy();
-    await fireEvent.press(screen.getByTestId("plan-prompt-open"));
-    expect(mockRouter.navigate).toHaveBeenCalledWith("/splits");
-    await fireEvent.press(screen.getByTestId("plan-prompt-dismiss"));
-    expect(screen.queryByTestId("plan-prompt")).toBeNull();
+    await fireEvent.press(screen.getByTestId("goal-prompt-open"));
+    expect(mockRouter.navigate).toHaveBeenCalledWith("/me");
+    await fireEvent.press(screen.getByTestId("goal-prompt-dismiss"));
+    expect(screen.queryByTestId("goal-prompt")).toBeNull();
     await flushAll();
     await boot(db);
     expect(profile()).toEqual({ onboarded: true });

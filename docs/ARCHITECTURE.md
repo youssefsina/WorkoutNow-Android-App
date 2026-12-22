@@ -25,7 +25,11 @@ How the app is built: data model, offline storage, the prepared sync design, sta
   - `expo-keep-awake`: stops the screen from locking during a workout.
 
   Icons are not a dependency: the icons used are Lucide's SVG paths (ISC licence), copied into `src/components/icons/data.ts`. Vibration uses React Native's built-in API (the `VIBRATE` permission is declared for Android).
-- `expo-font` loads the bundled typefaces (see [Typography](#typography)). `expo-symbols`, added in Phase 3 for the native tab icons, was removed in Phase 4 with the native tab bar. Phases 4 and 5 added no dependency.
+- `expo-font` loads the bundled typefaces (see [Typography](#typography)). `expo-symbols`, added in Phase 3 for the native tab icons, was removed in Phase 4 with the native tab bar. Phases 4 to 7 added no dependency.
+- Phase 8 additions, for the PDF report, each included in Expo Go and needing no permission:
+  - `expo-print`: turns an HTML page into a PDF on the device. On Android it draws the page in a hidden system WebView and hands it to Android's print framework; no WebView is ever shown, and the page loads nothing from the network.
+  - `expo-sharing`: opens the share sheet. Its config plugin, which only sets up *receiving* files, is not used.
+  - `expo-file-system`: reads the bundled fonts and logo into the page, names the file, and saves it in a folder picked by the user.
 
 **Development:**
 - Tests: `jest`, `jest-expo`, `@testing-library/react-native`, `test-renderer`.
@@ -44,21 +48,23 @@ src/
 │   ├── session.tsx      Workout player (full-screen modal)
 │   ├── exercise/[id].tsx  Exercise detail (modal)
 │   ├── cardio-plan/[id].tsx  A cardio session in full (modal)
-│   └── cardio-run.tsx   Cardio interval timer (full-screen modal)
+│   ├── cardio-run.tsx   Cardio interval timer (full-screen modal)
+│   └── profile.tsx      Personal details and training preferences (modal)
 ├── features/            One folder per product area; each owns its screens and components
 │   ├── train/           TrainScreen, TodayCard, StepHeader, EquipmentStep, MuscleStep, WorkoutStep, body/ (BodyMap, paths)
 │   ├── session/         SessionScreen, RestTimer, FinishSheet, feedback (sound + vibration)
 │   ├── exercise/        ExerciseScreen
 │   ├── cardio/          CardioScreen, PlanScreen, RunScreen, useCues, parts
 │   ├── splits/          SplitsScreen, PlanWeek (the followed plan's week), SplitCard, actions
-│   └── log/  me/
+│   ├── log/             LogScreen, TrainingCalendar, HistoryScreen, SavedScreen, Records
+│   └── me/              MeScreen and its cards (goal, profile, targets, plan, weight, report), ProfileScreen, report/ (data, HTML page, export)
 ├── components/          Shared UI: ui/ (Screen, Text, Button, IconButton, Chip, Progress, Ring, Card, NumberField…),
 │                        shell/ (AppHeader, TabBar, Logo, metrics), icons/, LanguageOptions, ResumeCard, ExerciseImage,
-│                        Toast, BootError, PlaceholderHeader
+│                        Toast, BootError
 ├── core/                Platform-independent workout logic ported from the web app
 │                        (generator, training, cardio, machines, splits, profile, progress, dates, types),
 │                        plus catalog (counts, workout titles), workoutSession and cardioRun (the pure models
-│                        of the player and the cardio timer), plan (a split on the calendar) and settings (the shared profile)
+│                        of the player and the cardio timer), plan (a split on the calendar), weight (trend, periods and chart geometry) and settings (the shared profile)
 ├── data/                Bundled dataset: exercises.json, i18n/exercises.{fr,ar}.json, manifest.json
 ├── db/                  SQLite: driver interface, Expo driver, migrations, seeding, repositories/
 ├── sync/                Outbox-based sync engine, conflict resolution, transport contract
@@ -109,7 +115,7 @@ Migrations live in `src/db/migrations.ts`. They are forward-only and tracked wit
 | `sessions` | Logged workouts (strength or cardio), with cardio details in `cardio_json` (see [Cardio](#cardio)) |
 | `session_exercises`, `session_sets` | The exercises and set-by-set reps and weights of each session |
 | `favorites` | Saved exercises (row id = exercise id) |
-| `weights` | Body weight, one row per day (row id = `YYYY-MM-DD`) |
+| `weights` | Body weight in kg, to 10 g, one row per day (row id = `YYYY-MM-DD`) |
 | `settings` | JSON key/value preferences (language, unit, shared profile, work in progress) |
 | `sync_queue` | Persistent outbox of pending uploads |
 
@@ -165,7 +171,7 @@ Zustand stores sit on top of the repositories:
 - `useTrainStore`: the three-step flow (step, equipment, muscles, goal, count, workout). Building, swapping and alternatives call the shared generator in `src/core`.
 - `useSessionStore`: the running workout, rest timer (stored as an end time, so it stays correct across restarts), unit and previous performance. Its edits are pure functions in `src/core/workoutSession.ts`. `finish()` saves through `useLogStore` and compares against history for personal records.
 
-- `useProfileStore`: the shared profile (goal, body stats, resting and maximum heart rate, fitness, VO₂max, machine, weekly cardio target, followed split and its start date). Cardio, Splits and Train use it; Me is meant to use the same record. `sanitizeProfile` drops values outside their range, on every change and when read back. The kg/lb unit stays in `useSessionStore`.
+- `useProfileStore`: the shared profile (goal, body stats, resting and maximum heart rate, fitness, VO₂max, machine, weekly cardio target, followed split and its start date). Every tab reads and changes this one record. `sanitizeProfile` drops values outside their range, on every change and when read back. The kg/lb unit stays in `useSessionStore`.
 - `useCardioStore`: the running cardio session. Its rules are pure functions in `src/core/cardioRun.ts`.
 
 The train, session, profile and cardio state are saved to the `settings` table by `persistSlice` (`src/stores/persist.ts`): debounced while typing, immediately after important actions, and flushed when the app goes to the background. They are validated when read back, so a damaged value resets that state instead of crashing the app.
@@ -191,7 +197,7 @@ The six splits (`src/core/splits.ts`) are the web app's, unchanged. Following on
 - **Local calendar days only.** Days are ids like `2026-12-22` made from local date parts, and moving between them never adds 24 hours, so time zones, clock changes and skipped midnights can't shift the schedule. `useToday` notices midnight, and a new day or time zone when the app comes back.
 - **One workout builder.** `useTrainStore.loadPlan` fills in the Train flow (muscles, goal, number of exercises, title) and builds with the chosen equipment, or goes to the equipment step if there is none.
 
-Differences from the web: changing or stopping a plan asks first, the week is shown on dates with missed days, and the card on Train without a plan leads to the splits, because the web's version leads to the Me page, which the app doesn't have yet.
+Differences from the web: changing or stopping a plan asks first, and the week is shown on dates with missed days.
 
 ### Log and progress
 
@@ -213,7 +219,35 @@ Only finished sessions are ever in the database, so a running or discarded one c
 - **Deleting** asks first, then removes that session and its sets in one transaction and leaves a tombstone for a later sync. Deleting it again does nothing. Saved exercises, body weight and the followed plan are separate records and stay; the plan's days are worked out from the history, so they follow.
 - **The calendar** is made of local days, like the plan. Weeks run along the reading direction, from the right in Arabic. Its cells are smaller than a comfortable touch target, so arrows step through the days too, and screen readers get one adjustable control instead of 91 dots. Colours follow the Cardio tab (lime for strength, orange for cardio); they stay distinct with colour-blind vision, and the day below the calendar is always described in words.
 
-Differences from the web: the calendar shows exactly 13 weeks instead of three calendar months and tells strength from cardio, details are fuller, deleting uses a dialog instead of a second tap, and the records are here because the app's Me page doesn't exist yet.
+Differences from the web: the calendar shows exactly 13 weeks instead of three calendar months and tells strength from cardio, details are fuller, deleting uses a dialog instead of a second tap, and all records are here (Me shows the top three).
+
+### Me and the PDF report
+
+Phase 8 added no table, column or migration. Goal, body stats and preferences were already fields of the shared profile, and `weights` has existed since the first schema.
+
+**One profile.** Every field on the edit screen calls `useProfileStore.update` with that field alone, which merges it into the record, so changing an age can't reset a resting heart rate, a cardio target or a followed plan. An unfinished or impossible number is never stored: the last good value stays until the new one is valid, and emptying a field removes it. The profile's weight and the weight log stay in step: the newest weigh-in is the profile's weight, and deleting it goes back to the one before. Editing the weight in the profile doesn't add a weigh-in, as on the web.
+
+**Targets** (`targets` in `src/core/profile.ts`, the web's formulas, unchanged):
+
+| Number | Definition |
+| --- | --- |
+| Maintenance | Mifflin–St Jeor (10 × kg + 6.25 × cm − 5 × age, + 5 for men, − 161 for women) × 1.2 to 1.725 for the daily activity |
+| Calories | Maintenance − 500 to lose weight (never below 1,200 for women or 1,500 for men), + 300 to build muscle, + 200 for strength, rounded to 10 |
+| Protein | 1.6–2.2 g per kg for losing weight, muscle and strength, otherwise 1.2–1.6 |
+| Weekly cardio | 250, 300 or 150 minutes by goal, unless the user set their own in Cardio |
+| Recommended split | `recommendSplit`: from the days per week, and the experience for 5 days or more |
+
+Nothing is calculated from a value the user didn't give. The two assumptions the web makes silently (a lightly active day, three training days) are stated on the card until the user sets their own. The web's note about "500 kcal under maintenance" is replaced when the minimum applies, because it isn't true then.
+
+**Weight.** `src/core/weight.ts` holds the web's 7-day average, weekly rate (a least-squares line over four weeks) and pace check, counted in calendar days. One entry per day makes saving twice harmless. Weights are stored to 10 g, because at 100 g 180 lb came back as 179.9. `weightChart` returns the geometry for both the chart on the tab and the one in the PDF.
+
+**The report** (`src/features/me/report/`) reads the whole history from SQLite, builds one self-contained HTML page (fonts, logo and chart inside it, user text escaped) and prints it to a PDF in the app's private cache, where only the latest is kept. Nothing is uploaded; it leaves the phone only if the user shares it. Three things are specific to Android release builds, and none of them show up in development or in tests with simple mocks:
+
+- `expo-print` doesn't hold on to its hidden WebView, so a garbage collection during a print destroys it and the promise never settles: 3 of 8 reports hung on the emulator. The app now lets the memory used for loading the fonts be collected first, keeps the page in ASCII (half the memory in Java), and starts another attempt when one takes over 2.5 seconds, using whichever finishes first. With the new attempts, none of 38 reports hung; with the pause as well, 18 of 24 took about a second and the others 4 to 6.
+- `Asset.fromModule` gives an image a drawable's name as its `localUri`, not a file.
+- Error codes come from class names, which the release build shortens, so a cancelled folder picker is recognised by its message.
+
+Differences from the web: the report also has the split and a cardio summary, and covers Arabic with the same layout; the weight can be logged for earlier days and shown over a chosen period; deleting asks first.
 
 ### Theme
 
@@ -268,13 +302,13 @@ App identity is set in `app.json`:
 
 ## Testing and verification
 
-282 tests in 21 suites, all in Node with the network disabled. `jest.setup.ts` replaces `fetch` with a function that fails the test if anything tries to go online.
+349 tests in 25 suites, all in Node with the network disabled. `jest.setup.ts` replaces `fetch` with a function that fails the test if anything tries to go online.
 
 | Suite | Covers |
 | --- | --- |
 | `migrations` | Fresh schema, tables and indexes, idempotency, ordered partial upgrades, rollback of a failing migration, refusal of a newer schema |
 | `seed` | 654 exercises with fr/ar for every id and matching step counts; full seed; checksum skip; re-seed on change; rollback of a failed seed; logged sessions untouched |
-| `repositories` | Sessions (round-trip, cardio, paging, revisions, soft delete, last performance and history per exercise), favourites, weights (validation, one per day), settings, localised exercise search and counts |
+| `repositories` | Sessions (round-trip, cardio, paging, revisions, soft delete, last performance and history per exercise), favourites, weights (validation, one per day, pounds surviving the round trip), settings, localised exercise search and counts |
 | `syncQueue` | Atomic outbox, rollback when queueing fails, coalescing, acknowledgements, in-flight writes, backoff |
 | `sync` | Conflict rules; push, offline and partial-failure handling; pull with cursor paging and merges in both directions; remote deletions |
 | `offline` | Cold start on a real database file: migrate, seed, write, "kill" the app, reopen with no re-seed and all data intact; workout generation with no network |
@@ -282,7 +316,7 @@ App identity is set in `app.json`:
 | `platform` | Env gating, UUIDs and day ids, chunked SecureStore storage |
 | `stores` | Boot to ready, boot failure, language persistence, write-through log actions |
 | `screens` | Tab screens render; language switching, and Arabic text aligned by layout direction rather than `textAlign`; boot error retry |
-| `hermes` | Plural rules match `Intl.PluralRules` for English, French and Arabic; the translations work with `Intl.PluralRules` and `Intl.ListFormat` removed, as on Android's Hermes engine |
+| `hermes` | Plural rules match `Intl.PluralRules` for English, French and Arabic; the translations work with `Intl.PluralRules` and `Intl.ListFormat` removed, as on Android's Hermes engine, and lists read the same |
 | `workoutSession` | Catalog counts match the generator; workout titles; the player model: set pre-fill (also while typing one keystroke at a time), target reps, add/remove sets, navigation, volume, finishing in kg and lb, validation |
 | `phase2Stores` | Train store (errors, generation, goal and count rebuilds, swap, alternatives, replace, reorder, remove); session store (rest timer, auto-advance, finish to SQLite and the sync queue with records, pounds, discard); **an unfinished workout and the Train flow restored after the app is killed** (real database file); damaged saved state ignored |
 | `designSystem` | Dark and light define the same tokens; no colour literals in components; a font file for every weight used, and a system-font fallback; typefaces per language; the header's language menu, source link (and its failure) and theme message; the tab bar's active tab, navigation and Arabic order |
@@ -293,6 +327,10 @@ App identity is set in `app.json`:
 | `splitsScreens` | On a real database: **the plan restored after the app is killed**, other settings untouched; every split followed, changed and stopped by taps, the confirmations, history marking days once, midnight while the screen is open; the card on Train from building to "Done for today", the equipment step first, rest days, no plan; French and Arabic |
 | `logCore` | Weekly totals across midnight, weeks and time zones; volume over 7 days; missing and damaged values; streaks through clock changes in five time zones; the 13-week calendar, new year included; the history queries, paging sessions with equal times, damaged cardio details; **records equal to the web's calculation over a random history**; speed with 2,000 sessions |
 | `logScreens` | On a real database: every number for a mixed history, empty, after saving, after deleting, in pounds, after midnight and **after the app is killed**; running and discarded sessions not counted; choosing days by tap, arrows and screen reader; strength and cardio details, including sessions from the web; cancelling, repeating and failing to delete; more than 100 sessions; saved exercises; French, and Arabic from right to left |
+| `profile` | Calories, protein, pace and BMI worked out by hand for every goal, the safety floor, what happens when each value is missing; the recommended split; goals in three languages; on a real database: **every change leaving heart rate, machine, cardio target, plan and unit alone**, clearing a field, the weight log and the profile in step, one entry per day; the goal's effect on Train |
+| `weightCore` | Reading typed weights in kg and lb, rounding and limits; calendar days across clock changes; the 7-day average, weekly rate, periods, change, pace and target; the chart's geometry and scale |
+| `meScreens` | On a real database: an empty and a full profile, each target following each change, following a recommended split, records shared with the Log; editing with invalid, unfinished and Arabic digits, pounds; logging on earlier days, repeated taps, deleting, periods; the report's failure message; **everything after the app is killed**; French and Arabic |
+| `report` | Every section and number in English, French and Arabic, in kg and lb; an empty profile; names with HTML in them; 230 sessions; nothing loaded from the network; **a print that hangs, is slow, or never finishes**; sharing, saving, cancelling and failing |
 
 ### Phase 1 results (20 Dec 2026)
 
@@ -406,9 +444,28 @@ Found on the emulator and fixed in Phase 7:
 - The volume and cardio cards collapsed when their numbers changed, and the links below covered them. `flex-1` in a column without a fixed height has nothing to grow into on a second layout; the cards use `grow`.
 - In Arabic, a workout title in English turned its whole line left to right, because Android takes a line's direction from its first letter. Such names are now isolated (`isolate` in `src/i18n/bidi.ts`).
 
+### Phase 8 results (22 Dec 2026)
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Pass, 0 errors (strict) |
+| `npm run lint` | Pass, 0 errors, 0 warnings |
+| `npm test` | Pass, 349 of 349 tests in 25 suites, also with `TZ` set to Los Angeles, Auckland and Casablanca |
+| `npx expo-doctor` | Pass, 20 of 20 checks |
+| `npm run data:manifest -- --check` | Pass |
+| `npm run build:apk` | Pass from a clean prebuild: `build/workoutnow-0.1.0.apk`, 57 MB (57,142,416 bytes), `arm64-v8a` and `armeabi-v7a` |
+| Emulator, Android 17 | The Me tab, the profile and the PDF report in English, French and Arabic, at 411 dp and at 320 dp with 1.5× text, online and in airplane mode; see [ANDROID.md](ANDROID.md#tested-environment) |
+
+Found on the emulator and fixed in Phase 8:
+
+- The report failed, then hung, then showed an error when the folder picker was cancelled: the three Android details described in [Me and the PDF report](#me-and-the-pdf-report).
+- Lists read "Chest, Back, Arms" instead of "Chest, Back and Arms", because Hermes has no `Intl.ListFormat`.
+- At 320 dp with large text, French words broke inside the profile and target tiles; they now use the full width.
+- A weight's error message was hidden by the keyboard; it now takes the place of the label above the field.
+
 ### Pending manual verification
 
-The Phase 3, 4, 5, 6 and 7 release APKs were tested by hand on an Android 17 emulator; [docs/ANDROID.md](ANDROID.md#tested-environment) lists what was covered. These still need a physical device:
+The Phase 3 to 8 release APKs were tested by hand on an Android 17 emulator; [docs/ANDROID.md](ANDROID.md#tested-environment) lists what was covered. These still need a physical device:
 
 - [ ] Rest-timer and cardio-timer sound (the emulator had no audio), with music playing, and with the ringer silenced on iOS, where the beeps are muted by design.
 - [ ] How the vibrations feel (Android recorded them on the emulator).

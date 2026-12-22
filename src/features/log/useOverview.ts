@@ -16,12 +16,31 @@ export interface Overview {
   records: Best[];
 }
 
+/** The best lift of each exercise in all history, strongest first. */
+export const loadRecords = async (): Promise<Best[]> => [...bestLifts(await repos().sessions.topLifts()).values()].sort((a, b) => b.e1rm - a.e1rm);
+
+/** The records alone, read again when a session is saved or deleted. Null until they are there. */
+export function useRecords(): Best[] | null {
+  const sessions = useLogStore((s) => s.sessions);
+  const [records, setRecords] = useState<Best[] | null>(null);
+  useEffect(() => {
+    let current = true;
+    loadRecords()
+      .then((r) => current && setRecords(r))
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [sessions]);
+  return records;
+}
+
 async function load(today: Date): Promise<Overview> {
   const { sessions } = repos();
   // A day early: dates are compared as text here, and sorted into local days afterwards.
   const since = addDays(gridStart(today), -1).toISOString();
-  const [recent, completedAt, lifts] = await Promise.all([sessions.heads(since), sessions.completionTimes(), sessions.topLifts()]);
-  return { recent, completedAt, records: [...bestLifts(lifts).values()].sort((a, b) => b.e1rm - a.e1rm) };
+  const [recent, completedAt, records] = await Promise.all([sessions.heads(since), sessions.completionTimes(), loadRecords()]);
+  return { recent, completedAt, records };
 }
 
 /**

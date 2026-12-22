@@ -85,16 +85,16 @@ describe("favorites", () => {
 });
 
 describe("weights", () => {
-  it("keeps one entry per day, oldest first, rounded to 0.1 kg", async () => {
+  it("keeps one entry per day, oldest first, rounded to 10 g so pounds survive", async () => {
     const { repos } = await freshRepos();
     await repos.weights.set("2026-12-02", 81.94);
     await repos.weights.set("2026-12-01", 82.5);
-    await repos.weights.set("2026-12-02", 81.86);
+    await repos.weights.set("2026-12-02", 180 / 2.20462);
     expect(await repos.weights.list()).toEqual([
       { date: "2026-12-01", kg: 82.5 },
-      { date: "2026-12-02", kg: 81.9 },
+      { date: "2026-12-02", kg: 81.65 },
     ]);
-    expect(await repos.weights.latest()).toEqual({ date: "2026-12-02", kg: 81.9 });
+    expect(await repos.weights.latest()).toEqual({ date: "2026-12-02", kg: 81.65 });
   });
 
   it("rejects bad input", async () => {

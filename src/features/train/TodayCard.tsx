@@ -19,12 +19,12 @@ import { useTrainStore } from "@/stores/train";
 import { useTheme } from "@/theme/ThemeProvider";
 import { cornerGlow } from "@/theme/tokens";
 
-/** Today's session from the followed split, or a nudge to pick one. Sits above the three steps. */
+/** Today's session from the followed split, or a nudge to set a goal. Sits above the three steps. */
 export function TodayCard() {
   const profile = useProfileStore((s) => s.profile);
   const plan = findSplit(profile.plan);
   if (plan) return <Today plan={plan} goal={goalInfo(profile.goal)?.short} />;
-  return profile.onboarded || profile.goal ? null : <PlanPrompt />;
+  return profile.onboarded || profile.goal ? null : <GoalPrompt />;
 }
 
 function Today({ plan, goal }: { plan: Split; goal?: string }) {
@@ -67,18 +67,18 @@ function Today({ plan, goal }: { plan: Split; goal?: string }) {
   );
 }
 
-function PlanPrompt() {
+function GoalPrompt() {
   const t = useT();
   return (
     <Banner
       icon="sparkles"
       disc="bg-accent"
       iconColor="onAccent"
-      title={t("mobile.today.plan")}
-      detail={t("mobile.today.planSub")}
-      testID="plan-prompt"
-      action={<Button label={t("mobile.today.choose")} size="sm" onPress={() => router.navigate("/splits")} testID="plan-prompt-open" />}
-      dismiss={<IconButton icon="x" label={t("common.dismiss")} tone="muted" size={32} iconSize={14} onPress={() => useProfileStore.getState().update({ onboarded: true })} testID="plan-prompt-dismiss" />}
+      title={t("today.setGoal")}
+      detail={t("today.setGoalSub")}
+      testID="goal-prompt"
+      action={<Button label={t("common.start")} size="sm" onPress={() => router.navigate("/me")} testID="goal-prompt-open" />}
+      dismiss={<IconButton icon="x" label={t("common.dismiss")} tone="muted" size={32} iconSize={14} onPress={() => useProfileStore.getState().update({ onboarded: true })} testID="goal-prompt-dismiss" />}
     />
   );
 }

@@ -1,5 +1,6 @@
 // Body-weight log: one entry per calendar day (id = YYYY-MM-DD), the same model as the web app.
 
+import type { WeightEntry } from "@/core/types";
 import { clock } from "@/lib/clock";
 import { resolveConflict, type Resolution } from "@/sync/conflict";
 import type { RemoteChange } from "@/sync/types";
@@ -7,10 +8,7 @@ import type { Db } from "../types";
 import { rowMeta } from "./meta";
 import { syncQueueRepository } from "./syncQueue";
 
-export interface WeightEntry {
-  date: string;
-  kg: number;
-}
+export type { WeightEntry };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -30,7 +28,8 @@ export function weightsRepository(db: Db) {
     async set(date: string, kg: number): Promise<void> {
       if (!DAY.test(date)) throw new Error(`Invalid day "${date}", expected YYYY-MM-DD`);
       if (!(kg > 0 && kg < 700)) throw new Error(`Invalid weight ${kg} kg`);
-      const value = Math.round(kg * 10) / 10;
+      // To 10 g: at 0.1 kg, 180 lb would come back as 179.9.
+      const value = Math.round(kg * 100) / 100;
       await db.transaction(async (tx) => {
         const prev = await rowMeta(tx, "weights", date);
         const rev = (prev?.rev ?? 0) + 1;

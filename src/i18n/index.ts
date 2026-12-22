@@ -39,9 +39,11 @@ export function fmtDate(d: Date | string | number, opts: Intl.DateTimeFormatOpti
 
 /** "A, B and C" in the active language. */
 export function fmtList(items: string[], locale: Locale = active) {
-  // Intl.ListFormat is missing on some Hermes builds: fall back to a plain join.
   if (typeof Intl.ListFormat === "function") {
     return new Intl.ListFormat(INTL[locale], { style: "short", type: "conjunction" }).format(items);
   }
-  return items.join(locale === "ar" ? "، " : ", ");
+  // Hermes (Android) doesn't have Intl.ListFormat. Same result, by hand.
+  if (locale === "ar") return items.join(" و");
+  if (items.length < 2) return items.join("");
+  return `${items.slice(0, -1).join(", ")} ${locale === "fr" ? "et" : "and"} ${items[items.length - 1]}`;
 }
