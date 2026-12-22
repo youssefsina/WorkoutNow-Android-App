@@ -14,9 +14,11 @@ export function exerciseInstructions(id: string, fallback: string[], locale: Loc
   return t && t.length ? t : fallback;
 }
 
-let english: Map<string, string> | null = null;
+let records: Map<string, (typeof DATASET.exercises)[number]> | null = null;
+const record = (id: string) => (records ??= new Map(DATASET.exercises.map((e) => [e.id, e]))).get(id);
+
 /** The English name stored in logs and favourites (display names are translated by id). */
-export function englishName(id: string): string {
-  english ??= new Map(DATASET.exercises.map((e) => [e.id, e.name]));
-  return english.get(id) ?? id;
-}
+export const englishName = (id: string): string => record(id)?.name ?? id;
+
+/** The first muscle an exercise trains. */
+export const primaryMuscle = (id: string): string | undefined => record(id)?.primary[0];

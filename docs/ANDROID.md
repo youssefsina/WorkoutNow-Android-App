@@ -157,6 +157,7 @@ What was checked on the emulator:
 - **Android behaviour:** the back button (steps back through the builder, closes the exercise guide, leaves the player while the workout keeps running), going to the home screen and back, force-stopping the app in the middle of a workout and reopening it (sets, numbers and the running rest timer are restored), restarting the emulator in the middle of a workout (the workout is still there), status bar and navigation bar areas, the app with Wi-Fi and mobile data turned off (building workouts and exercise guides work; photos never downloaded show a placeholder).
 - **Cardio:** heart-rate fields, the five zones, the weekly target, the list of all seven sessions, plans with bike settings and body weight; the interval timer (start, pause, resume, skip, finish, keep going, save), going to the home screen and back, and force-stopping both a running and a paused session (the running one had moved on by the time that passed, the paused one had not); the saved session counted once after a relaunch.
 - **Splits:** all six splits browsed, followed and switched between; the week on dates with workouts done, missed, before the start and rest days; midnight passing with the tab open; the plan after a force-stop, and in its second week across the new year (the emulator's clock was moved); a day opened with and without equipment chosen; today's workout from the card on Train to the player, saved, and shown as done; the rest-day card; stopping the plan and dismissing the card that suggests one.
+- **Log:** the dashboard with 20 sessions over seven weeks (the emulator's clock was moved to log the earlier ones); picking days on the calendar and stepping through them; sessions this week, streak, volume and cardio minutes compared with the sessions; a finished strength workout and a finished cardio session counted at once, a discarded workout not counted; the history with strength and cardio details; cancelling and confirming a deletion; saving, opening and removing saved exercises; personal records; kg and lb; everything still there after a force-stop and an update of the app, and with airplane mode on.
 - **Languages:** English, French and Arabic, with every screen, the header and the tab bar laid out right to left in Arabic.
 - **Header and tab bar:** the language menu, the source link (opens the browser, and back returns to the app), all five tabs, the back button (returns to Train), gesture and three-button navigation.
 - **Screen sizes:** 411 dp wide, 320 dp wide, and the system font size at 1.5×.
@@ -179,7 +180,7 @@ Not verifiable on the emulator, to check on a real phone:
 - **Cardio has no live heart rate.** The app shows the target; compare it with your watch or the machine.
 - **A split day's name on a built workout keeps the language it was loaded in**, for the same reason.
 - **The plan counts any strength workout** on a day as that day's workout, as the web app does.
-- **Log and Me are placeholders** for now; Me only has the language setting. See the [roadmap](../README.md#roadmap).
+- **Me is a placeholder** for now, with only the language setting. See the [roadmap](../README.md#roadmap).
 - **No iOS build was made or tested** in this phase.
 
 ## Troubleshooting

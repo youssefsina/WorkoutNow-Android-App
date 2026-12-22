@@ -20,14 +20,15 @@ beforeEach(async () => {
   await useAppStore.getState().boot({ open: async () => openNodeDb(), dataset: tinyDataset() });
 });
 
-describe("placeholder screens", () => {
-  it("Cardio lists five zones, Splits lists the splits, Log shows counts", async () => {
+describe("tab screens", () => {
+  it("Cardio lists five zones, Splits lists the splits, Log starts empty", async () => {
     await render(<CardioScreen />);
     expect(screen.getByText("Z5")).toBeTruthy();
     await render(<SplitsScreen />);
     expect(screen.getByText("Full Body")).toBeTruthy();
     await render(<LogScreen />);
-    expect(screen.getByTestId("log-sessions").props.children).toBe("0");
+    expect((await screen.findByTestId("week-sessions")).props.children).toBe("0");
+    expect(screen.getByTestId("history-empty")).toBeTruthy();
   });
 
   it("Me switches the language for the whole app", async () => {

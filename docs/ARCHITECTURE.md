@@ -193,6 +193,28 @@ The six splits (`src/core/splits.ts`) are the web app's, unchanged. Following on
 
 Differences from the web: changing or stopping a plan asks first, the week is shown on dates with missed days, and the card on Train without a plan leads to the splits, because the web's version leads to the Me page, which the app doesn't have yet.
 
+### Log and progress
+
+The Log tab only reads what the other phases already save, so Phase 7 changed neither the schema nor what a session stores. The definitions are the web app's (its Log page and the records card of its Me page), in `src/core/log.ts` and `src/core/progress.ts`:
+
+| Number | Definition |
+| --- | --- |
+| Sessions this week | Strength and cardio sessions since Monday 00:00, local time. The ring is full at 4 |
+| Streak | Consecutive calendar weeks with a session of either kind, up to this week, or last week while this one is still empty |
+| Volume lifted | Weight × reps of all completed strength sets in **the last 7 days** (not since Monday), in the chosen unit |
+| Cardio | Minutes trained since Monday; the smaller figure counts zones 4 and 5 double and leaves out zone 1, against the WHO's 150 minutes |
+| Personal record | The highest estimated one-rep max per exercise (Epley, reps capped at 12, a single counts as it is), with the set behind it |
+
+Only finished sessions are ever in the database, so a running or discarded one can't be counted. A cardio session that was ended early and saved counts for the minutes trained, as on the web, and is marked "Ended early".
+
+- **Queries.** The store keeps the latest 100 sessions with their sets for the lists. The dashboard can't rely on those, so it asks for what it needs: `heads` (the sessions of the 13 weeks, without exercises), `completionTimes` (for the streak, from an index alone) and `topLifts` (the heaviest set per exercise and number of reps, from all history). The one-rep-max formula stays in one place, in `bestLifts`: at equal reps more weight is always the better lift, so SQL can narrow the sets down without knowing it. A test compares the result with the web's calculation over a random history.
+- **Updates.** Every save and delete gives the store a new `sessions` array; `useOverview` reads again when that or the local day changes, and keeps the previous numbers on screen until then. Nothing derived is stored, so there is nothing to go stale.
+- **History** pages through older sessions with a (time, id) cursor, so sessions that finished at the same moment are neither skipped nor repeated.
+- **Deleting** asks first, then removes that session and its sets in one transaction and leaves a tombstone for a later sync. Deleting it again does nothing. Saved exercises, body weight and the followed plan are separate records and stay; the plan's days are worked out from the history, so they follow.
+- **The calendar** is made of local days, like the plan. Weeks run along the reading direction, from the right in Arabic. Its cells are smaller than a comfortable touch target, so arrows step through the days too, and screen readers get one adjustable control instead of 91 dots. Colours follow the Cardio tab (lime for strength, orange for cardio); they stay distinct with colour-blind vision, and the day below the calendar is always described in words.
+
+Differences from the web: the calendar shows exactly 13 weeks instead of three calendar months and tells strength from cardio, details are fuller, deleting uses a dialog instead of a second tap, and the records are here because the app's Me page doesn't exist yet.
+
 ### Theme
 
 `src/theme/palette.json` is the single source of colours. It is the web app's dark graphite + volt palette, with the light palette included for later. `ThemeProvider`, at the root, hands the current scheme to components in two ways:
@@ -246,7 +268,7 @@ App identity is set in `app.json`:
 
 ## Testing and verification
 
-167 tests in 17 suites, all in Node with the network disabled. `jest.setup.ts` replaces `fetch` with a function that fails the test if anything tries to go online.
+282 tests in 21 suites, all in Node with the network disabled. `jest.setup.ts` replaces `fetch` with a function that fails the test if anything tries to go online.
 
 | Suite | Covers |
 | --- | --- |
@@ -265,12 +287,12 @@ App identity is set in `app.json`:
 | `phase2Stores` | Train store (errors, generation, goal and count rebuilds, swap, alternatives, replace, reorder, remove); session store (rest timer, auto-advance, finish to SQLite and the sync queue with records, pounds, discard); **an unfinished workout and the Train flow restored after the app is killed** (real database file); damaged saved state ignored |
 | `designSystem` | Dark and light define the same tokens; no colour literals in components; a font file for every weight used, and a system-font fallback; typefaces per language; the header's language menu, source link (and its failure) and theme message; the tab bar's active tab, navigation and Arabic order |
 | `phase2Screens` | The whole Train flow by taps, in English and Arabic; resume and replace prompts; exercise detail in French with instructions, favourite and swapping in an alternative; unknown exercise; the player: previous values, inputs, pre-fill, ticking, volume, rest timer, sets, navigation, units, finish with records, empty and discard; rest countdown beeps and the end signal, and no beep for a rest that ended in the background |
-
 | `cardioCore` | Maximum heart rate, zone boundaries with and without a resting rate, unusable values; profile validation; the structure and duration of all seven protocols; machine settings checked against the ACSM equations, limits and missing inputs; the timer: start, pause, resume, skip, finish, keep going, clock changes, end dates, damaged state; weekly totals |
 | `cardioScreens` | On a real database: **a running and a paused session restored after the app is killed**, leftovers cleared, one record however often it is saved, a failed save kept, strength workouts untouched; the Cardio tab, plan and timer by taps, sounds and screen lock, pounds, Arabic |
-
 | `planCore` | The six splits day by day against the web's, translated in full; the week's statuses, starting midweek and on a Sunday, week, month and year changes, week numbers, a start date in the future; matching workouts by local date in several time zones; **every day of two years in ten time zones**, including clocks that skip midnight; plan validation |
 | `splitsScreens` | On a real database: **the plan restored after the app is killed**, other settings untouched; every split followed, changed and stopped by taps, the confirmations, history marking days once, midnight while the screen is open; the card on Train from building to "Done for today", the equipment step first, rest days, no plan; French and Arabic |
+| `logCore` | Weekly totals across midnight, weeks and time zones; volume over 7 days; missing and damaged values; streaks through clock changes in five time zones; the 13-week calendar, new year included; the history queries, paging sessions with equal times, damaged cardio details; **records equal to the web's calculation over a random history**; speed with 2,000 sessions |
+| `logScreens` | On a real database: every number for a mixed history, empty, after saving, after deleting, in pounds, after midnight and **after the app is killed**; running and discarded sessions not counted; choosing days by tap, arrows and screen reader; strength and cardio details, including sessions from the web; cancelling, repeating and failing to delete; more than 100 sessions; saved exercises; French, and Arabic from right to left |
 
 ### Phase 1 results (20 Dec 2026)
 
@@ -367,9 +389,26 @@ Found on the emulator and fixed in Phase 5: zone names and labels broke mid-word
 
 Found on the emulator and fixed in Phase 6: the round buttons of the week turned square when a day changed from rest to training (on Android, a view that gains its background after mounting loses its rounded corners), and switching to Arabic left the filter row scrolled to its end.
 
+### Phase 7 results (22 Dec 2026)
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Pass, 0 errors (strict) |
+| `npm run lint` | Pass, 0 errors, 0 warnings |
+| `npm test` | Pass, 282 of 282 tests in 21 suites |
+| `npx expo-doctor` | Pass, 20 of 20 checks |
+| `npm run data:manifest -- --check` | Pass |
+| `npm run build:apk` | Pass from a clean prebuild: `build/workoutnow-0.1.0.apk`, 57 MB (56,982,876 bytes), `arm64-v8a` and `armeabi-v7a` |
+| Emulator, Android 17 | The Log tab, history and saved exercises in English, French and Arabic, at 411 dp and at 320 dp with 1.5× text, with 20 sessions over seven weeks logged through the app (past dates set on the emulator's clock); see [ANDROID.md](ANDROID.md#tested-environment) |
+
+Found on the emulator and fixed in Phase 7:
+
+- The volume and cardio cards collapsed when their numbers changed, and the links below covered them. `flex-1` in a column without a fixed height has nothing to grow into on a second layout; the cards use `grow`.
+- In Arabic, a workout title in English turned its whole line left to right, because Android takes a line's direction from its first letter. Such names are now isolated (`isolate` in `src/i18n/bidi.ts`).
+
 ### Pending manual verification
 
-The Phase 3, 4, 5 and 6 release APKs were tested by hand on an Android 17 emulator; [docs/ANDROID.md](ANDROID.md#tested-environment) lists what was covered. These still need a physical device:
+The Phase 3, 4, 5, 6 and 7 release APKs were tested by hand on an Android 17 emulator; [docs/ANDROID.md](ANDROID.md#tested-environment) lists what was covered. These still need a physical device:
 
 - [ ] Rest-timer and cardio-timer sound (the emulator had no audio), with music playing, and with the ringer silenced on iOS, where the beeps are muted by design.
 - [ ] How the vibrations feel (Android recorded them on the emulator).

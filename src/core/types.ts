@@ -69,6 +69,9 @@ export interface LoggedSession {
   synced?: boolean;
 }
 
+/** A session without its exercises: enough for totals and the calendar, and much cheaper to load. */
+export type SessionHead = Omit<LoggedSession, "exercises" | "synced">;
+
 export interface FavoriteExercise {
   id: string;
   name: string;

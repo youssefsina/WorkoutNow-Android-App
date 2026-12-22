@@ -122,6 +122,8 @@ export function toKg(value: number, unit: WeightUnit): number {
 export function fromKg(kg: number, unit: WeightUnit): number {
   return unit === "lb" ? Math.round(kg * LB_PER_KG * 10) / 10 : kg;
 }
+/** Totals and estimates, to the whole kg or lb. */
+export const wholeWeight = (kg: number, unit: WeightUnit) => Math.round(unit === "lb" ? kg * LB_PER_KG : kg);
 /** 60 → "60", 62.5 → "62.5". */
 export const fmtWeight = (kg: number, unit: WeightUnit) => {
   const v = fromKg(kg, unit);
