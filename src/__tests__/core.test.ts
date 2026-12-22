@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 // Ported, platform-independent workout logic.
 import { generate, replacement } from "@/core/generator";
 import { prescribe, estimateMinutes, formatClock } from "@/core/training";
@@ -77,6 +79,14 @@ describe("i18n", () => {
     expect(translator("fr")("nav.train")).not.toBe("Train");
     expect(translator("ar")("mobile.exercisesOffline", { count: 654 })).toContain("654");
     expect(Object.keys(DICTS)).toEqual(["en", "fr", "ar"]);
+  });
+
+  it("has a text for every key used in the code", () => {
+    const files = fs.readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f) && !/__tests__|^i18n/.test(f));
+    const known = (key: string) => key.split(".").reduce<unknown>((d, k) => (d as Record<string, unknown> | undefined)?.[k], DICTS.en) !== undefined;
+    const missing = files.flatMap((f) => [...fs.readFileSync(path.join("src", f), "utf8").matchAll(/\bt[r]?\(\s*"([\w.-]+)"/g)].map((m) => m[1]).filter((k) => !known(k)).map((k) => `${f}: ${k}`));
+    expect(files.length).toBeGreaterThan(50);
+    expect(missing).toEqual([]);
   });
 
   it("follows the active language in core helpers", () => {

@@ -13,7 +13,7 @@
   <img alt="Android and iOS" src="https://img.shields.io/badge/Android_·_iOS-Expo_SDK_58-0A0A0B?style=flat-square" />
   <img alt="Works offline" src="https://img.shields.io/badge/works-offline-d6fb4b?style=flat-square" />
   <img alt="English, French, Arabic" src="https://img.shields.io/badge/EN_·_FR_·_AR-0A0A0B?style=flat-square" />
-  <img alt="Tests 167 passing" src="https://img.shields.io/badge/tests-167_passing-d6fb4b?style=flat-square" />
+  <img alt="Tests 229 passing" src="https://img.shields.io/badge/tests-229_passing-d6fb4b?style=flat-square" />
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0A0A0B?style=flat-square" />
 </p>
 
@@ -32,7 +32,7 @@ WorkoutNow is a strength and cardio companion. Tell it what equipment you have a
 
 It is the native mobile version of the [WorkoutNow web app](https://workoutnow.vercel.app) ([source](https://github.com/youssefsina/WorkoutNow)), with the same workout logic, exercise library and translations. Everything runs and is stored **on your phone**, so it works in a basement gym with no signal.
 
-> **Status: in active development.** Training and cardio are complete: the three-step workout builder, the workout player, heart-rate zones and the interval timer work end to end, and the Android release build has been tested on the Android emulator. Splits, Log history and the profile tab are next (see the [roadmap](#roadmap)). There is no Play Store release yet: you can [build and install the APK](#install-the-apk) or run it with Expo Go.
+> **Status: in active development.** Training, cardio and weekly splits are complete: the three-step workout builder, the workout player, heart-rate zones, the interval timer and training plans work end to end, and the Android release build has been tested on the Android emulator. Log history and the profile tab are next (see the [roadmap](#roadmap)). There is no Play Store release yet: you can [build and install the APK](#install-the-apk) or run it with Expo Go.
 
 ## Screenshots
 
@@ -45,9 +45,11 @@ It is the native mobile version of the [WorkoutNow web app](https://workoutnow.v
   <br />
   <img src="docs/screenshots/6-cardio.png" width="19%" alt="The Cardio tab: estimated maximum heart rate and this week's minutes" />
   <img src="docs/screenshots/7-cardio-timer.png" width="19%" alt="The cardio interval timer in a Norwegian 4×4 session" />
+  <img src="docs/screenshots/8-splits.png" width="19%" alt="The Splits tab: the followed plan on this week's dates" />
+  <img src="docs/screenshots/9-today.png" width="19%" alt="Today's workout from the plan on the Train tab" />
 </p>
 
-<p align="center"><sub>Equipment · Muscles · Your workout · The workout player · The same player in Arabic · Cardio · The interval timer. Release build on Android 17.</sub></p>
+<p align="center"><sub>Equipment · Muscles · Your workout · The workout player · The same player in Arabic · Cardio · The interval timer · Your week · Today's workout. Release build on Android 17.</sub></p>
 
 ## How it works
 
@@ -82,6 +84,13 @@ It is the native mobile version of the [WorkoutNow web app](https://workoutnow.v
 - **Settings for your machine**, block by block: treadmill speed and incline, bike watts, rower stroke rate and damper. They come from the ACSM metabolic equations and your fitness level, VO₂max and weight.
 - **A full-screen interval timer** with the countdown, target heart rate, what comes next, beeps and vibration. Leave it, lock the phone or force-stop the app: it reopens at the right second.
 - **A weekly target** based on the WHO guidelines, which you can change.
+
+### A plan for the week
+
+- **Six proven splits:** Full Body, Upper / Lower, Push / Pull / Legs, PPL + Upper / Lower, Chest-Back / Shoulders-Arms / Legs and a body-part split, from 3 to 6 days a week. Filter them by days and compare their weeks, muscles and goals.
+- **Follow one** and the Splits tab puts it on this week's dates: what is done, what is today, when you rest. It fills itself in from the workouts you log.
+- **Today's workout on the Train tab**, one tap from being built with your equipment. On rest days it says so.
+- **Train any day you like.** Tap a day in any split to build it now. A missed day doesn't shift the rest of the week.
 
 ### Built to be reliable
 
@@ -136,7 +145,8 @@ The first launch takes a moment while the exercise library is installed on the p
 - [x] **Android build:** a release APK built locally without an Expo account, EAS build profiles, minimal permissions, tested on the Android emulator.
 - [x] **Design:** the web app's look on Android: its typefaces, blue ambient glow, header and floating tab bar, mirrored in Arabic.
 - [x] **Cardio:** heart-rate zones, seven sessions with machine settings, the interval timer, weekly minutes.
-- [ ] **Splits and Log:** weekly training splits; workout history and personal bests.
+- [x] **Splits:** six weekly splits, a plan on real dates, today's workout on the Train tab.
+- [ ] **Log:** workout history and personal bests.
 - [ ] **Me:** goal, profile, daily targets, body-weight chart, PDF reports, light theme.
 - [ ] **Accounts (optional):** sign in to back up and sync across devices. The app will always work without an account.
 - [ ] **Release:** Play Store build.
@@ -194,7 +204,7 @@ The full technical write-up is in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ### Quality
 
-Every change is checked with a strict typecheck, lint with zero warnings, **167 automated tests** and Expo Doctor. The tests run against a real SQLite engine with the network disabled. They cover:
+Every change is checked with a strict typecheck, lint with zero warnings, **229 automated tests** and Expo Doctor. The tests run against a real SQLite engine with the network disabled. They cover:
 
 - migrations and seeding;
 - sync conflict rules;
@@ -202,7 +212,8 @@ Every change is checked with a strict typecheck, lint with zero warnings, **167 
 - surviving an app kill mid-workout;
 - the design system: fonts, theme tokens, the header and the tab bar, mirrored in Arabic;
 - heart-rate zones, every cardio protocol, the machine equations, and the interval timer through pauses and restarts;
-- tap-through tests of the Train flow, the exercise guide and the workout player, including French and Arabic;
+- the weekly plan: every split, starting midweek, week and year changes, and two years of days in ten time zones with their clock changes;
+- tap-through tests of the Train flow, splits, the exercise guide and the workout player, including French and Arabic;
 - the translations working without the `Intl` features that Android's JavaScript engine lacks.
 
 Each release build is also tested by hand on the Android emulator; what was covered, and what still needs a real phone, is listed in [docs/ANDROID.md](docs/ANDROID.md#tested-environment).

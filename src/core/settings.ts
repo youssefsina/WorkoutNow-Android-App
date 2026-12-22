@@ -4,7 +4,9 @@
 
 import { estimateHrMax, resolveHrMax } from "./cardio";
 import { FITNESS, MACHINES, type FitnessLevel, type Machine, type MachineProfile } from "./machines";
+import { parseDayId } from "./dates";
 import { ACTIVITY, EXPERIENCE, PROFILE_GOALS, targets, type Profile } from "./profile";
+import { SPLITS } from "./splits";
 
 export interface ProfileSettings extends Profile {
   restingHr?: number;
@@ -17,6 +19,12 @@ export interface ProfileSettings extends Profile {
   cardioTarget?: number;
   /** Chosen length, in minutes, of the sessions that have one (by session id). */
   cardioMinutes?: Record<string, number>;
+  /** The split being followed (id from splits.ts), as in the web app's settings. */
+  plan?: string;
+  /** Local day the plan was started ("2026-12-22"). Only kept with a plan. */
+  planSince?: string;
+  /** The user closed the "plan your week" card on the Train tab. */
+  onboarded?: boolean;
 }
 
 /** Accepted ranges (inclusive). Heart-rate, VO₂max and weight limits are those the calculations use. */
@@ -48,11 +56,14 @@ export function sanitizeProfile(v: unknown): ProfileSettings {
     activity: ACTIVITY.map((x) => x.key),
     fitness: FITNESS.map((x) => x.key),
     machine: MACHINES.map((x) => x.key),
+    plan: SPLITS.map((x) => x.id),
   };
   for (const [k, allowed] of Object.entries(choices)) if (allowed.includes(raw[k] as string)) out[k] = raw[k];
   if (raw.cardioMinutes && typeof raw.cardioMinutes === "object") {
     out.cardioMinutes = Object.fromEntries(Object.entries(raw.cardioMinutes).filter(([, m]) => inRange(m, [1, 600])));
   }
+  if (out.plan && parseDayId(raw.planSince)) out.planSince = raw.planSince;
+  if (raw.onboarded === true) out.onboarded = true;
   return out as ProfileSettings;
 }
 
