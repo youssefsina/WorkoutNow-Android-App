@@ -42,7 +42,7 @@ export function PlanWeek({ split, since }: { split: Split; since?: string }) {
           <View className="flex-row flex-wrap items-center gap-2 pt-1.5">
             <View className="flex-row gap-1">
               {Array.from({ length: total }, (_, i) => (
-                <View key={i} className={`h-2 w-5 rounded-full ${i < done ? "bg-accent" : "bg-fg/10"}`} />
+                <View key={i} className={`h-2 w-5 rounded-full ${i < done ? "bg-accent-strong" : "bg-fg/10"}`} />
               ))}
             </View>
             <Text variant="small" testID="plan-progress">
@@ -101,7 +101,7 @@ function DayRow({ d }: { d: PlanDay }) {
         <Text variant="small" maxFontSizeMultiplier={1.1} numberOfLines={1} style={{ fontSize: 11 }}>
           {t("common.weekdaysShort").split(",")[d.weekday]}
         </Text>
-        <Text variant="stat" tabular maxFontSizeMultiplier={1.1} className={isToday ? "text-accent" : quiet ? "text-faint" : "text-fg"}>
+        <Text variant="stat" tabular maxFontSizeMultiplier={1.1} className={isToday ? "text-accent-strong" : quiet ? "text-faint" : "text-fg"}>
           {num(d.date.getDate())}
         </Text>
       </View>
@@ -110,7 +110,7 @@ function DayRow({ d }: { d: PlanDay }) {
           {day ? day.name : t("splits.rest")}
         </Text>
         {state.length ? (
-          <Text variant="small" weight="600" className={status === "done" ? "text-z2" : isToday ? "text-accent" : "text-muted"} testID={`plan-day-${d.weekday}-status`}>
+          <Text variant="small" weight="600" className={status === "done" ? "text-z2-strong" : isToday ? "text-accent-strong" : "text-muted"} testID={`plan-day-${d.weekday}-status`}>
             {state.join(" · ")}
           </Text>
         ) : null}

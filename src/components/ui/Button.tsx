@@ -15,7 +15,7 @@ const BOX: Record<Variant, string> = {
   bare: "bg-transparent",
   danger: "bg-ember/15",
 };
-const FG: Record<Variant, ColorToken> = { accent: "onAccent", primary: "onInk", quiet: "fg", ghost: "fg", bare: "muted", danger: "ember" };
+const FG: Record<Variant, ColorToken> = { accent: "onAccent", primary: "onInk", quiet: "fg", ghost: "fg", bare: "muted", danger: "emberStrong" };
 
 const SIZE = { sm: "min-h-[40px] px-4", md: "min-h-[44px] px-5", lg: "min-h-[56px] px-6" } as const;
 
@@ -128,7 +128,7 @@ export function Tag({ label, tone = "neutral" }: { label: string; tone?: "neutra
 export function Progress({ value }: { value: number }) {
   return (
     <View className="h-[3px] bg-fg/10">
-      <View className="h-full bg-accent" style={{ width: `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%` }} />
+      <View className="h-full bg-accent-strong" style={{ width: `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%` }} />
     </View>
   );
 }

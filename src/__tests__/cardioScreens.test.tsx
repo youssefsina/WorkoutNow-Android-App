@@ -3,7 +3,6 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { Alert } from "react-native";
 import { position } from "@/core/cardioRun";
 import { repos, resetDatabaseForTests } from "@/db";
 import { CardioScreen } from "@/features/cardio/CardioScreen";
@@ -17,6 +16,7 @@ import { useLogStore } from "@/stores/log";
 import { flushAll } from "@/stores/persist";
 import { PROFILE_KEY, useProfileStore } from "@/stores/profile";
 import { useSessionStore } from "@/stores/session";
+import { answer } from "@/test/confirm";
 import { sampleSession, tinyDataset } from "@/test/helpers";
 import { openNodeDb, type NodeDb } from "@/test/nodeDb";
 
@@ -237,12 +237,11 @@ describe("plan", () => {
   it("asks before replacing a running session", async () => {
     await cardio().prepare("tempo");
     await cardio().start();
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     mockParams = { id: "recovery" };
     await render(<PlanScreen />);
     await fireEvent.press(screen.getByTestId("start-cardio"));
     expect(cardio().active!.sessionId).toBe("tempo");
-    await act(async () => alert.mock.calls[0][2]![1].onPress!());
+    await answer("Replace");
     expect(cardio().active!.sessionId).toBe("recovery");
   });
 });
@@ -317,10 +316,9 @@ describe("runner", () => {
     expect(screen.getByText("Session complete")).toBeTruthy();
     expect(feedback.restOver).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("cardio-keep-going")).toBeNull();
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     await fireEvent.press(screen.getByTestId("discard-cardio"));
     expect(cardio().active).not.toBeNull();
-    await act(async () => alert.mock.calls[0][2]![1].onPress!());
+    await answer("Discard");
     expect(cardio().active).toBeNull();
     expect(await repos().sessions.count()).toBe(0);
   });

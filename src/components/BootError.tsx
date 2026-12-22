@@ -18,6 +18,10 @@ export function BootError() {
         {t("mobile.error.title")}
       </Text>
       <Text variant="lead" className="text-center">
+        {t("mobile.error.body")}
+      </Text>
+      {/* For a bug report; it is in English whatever the language. */}
+      <Text variant="small" className="text-center text-faint" style={{ writingDirection: "ltr" }} testID="boot-error-detail">
         {error}
       </Text>
       <Button label={t("mobile.error.retry")} variant="accent" onPress={retry} />

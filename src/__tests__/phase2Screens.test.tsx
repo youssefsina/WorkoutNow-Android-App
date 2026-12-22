@@ -1,20 +1,26 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { Alert } from "react-native";
+import { Dimensions } from "react-native";
+import { useConfirm } from "@/components/Confirm";
 import { DATASET } from "@/data/dataset";
 import { repos, resetDatabaseForTests } from "@/db";
 import { ExerciseScreen } from "@/features/exercise/ExerciseScreen";
+import { RestTimer } from "@/features/session/RestTimer";
 import { SessionScreen } from "@/features/session/SessionScreen";
 import { TrainScreen } from "@/features/train/TrainScreen";
-import { setActiveLocale } from "@/i18n";
+import { DICTS, setActiveLocale } from "@/i18n";
+import { ltr } from "@/i18n/bidi";
 import { useAppStore } from "@/stores/app";
 import { useLogStore } from "@/stores/log";
 import { useSessionStore } from "@/stores/session";
 import { TRAIN_DEFAULTS, useTrainStore } from "@/stores/train";
+import { answer, question } from "@/test/confirm";
 import { openNodeDb } from "@/test/nodeDb";
 import { feedback } from "@/features/session/feedback";
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };
 let mockParams: Record<string, string> = {};
+/** Without the invisible direction marks, and with ordinary spaces. */
+const plain = (s: string) => s.replace(/[\u2066-\u2069]/g, "").replace(/[\u00a0\u202f]/g, " ");
 jest.mock("expo-router", () => {
   const { useEffect } = jest.requireActual("react");
   return {
@@ -34,6 +40,7 @@ beforeEach(async () => {
   jest.restoreAllMocks();
   jest.clearAllMocks();
   mockParams = {};
+  useConfirm.setState({ question: null });
   resetDatabaseForTests();
   setActiveLocale("en");
   useAppStore.setState({ status: "idle", error: null, locale: "en", exerciseCount: 0 });
@@ -89,13 +96,28 @@ describe("Train flow", () => {
     useTrainStore.setState({ equipment: ["dumbbell"], muscles: ["biceps"] });
     useTrainStore.getState().build();
     await useSessionStore.getState().start("Old one", "muscle", useTrainStore.getState().workout);
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     await render(<TrainScreen />);
     expect(screen.getByTestId("resume-card")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("resume-card"));
     expect(mockRouter.push).toHaveBeenCalledWith("/session");
     await fireEvent.press(screen.getByTestId("start-workout"));
-    expect(alert).toHaveBeenCalledWith("Replace the workout in progress?", expect.any(String), expect.any(Array));
+    expect(question()!.title).toBe("Replace the workout in progress?");
+    await answer("Cancel");
+    expect(useSessionStore.getState().active!.title).toBe("Old one");
+  });
+
+  it("starts one workout for a double tap, without asking to replace it", async () => {
+    useTrainStore.setState({ equipment: ["dumbbell"], muscles: ["biceps"] });
+    useTrainStore.getState().build();
+    await render(<TrainScreen />);
+    const { onClick } = screen.getByTestId("start-workout").props;
+    await act(async () => {
+      onClick({ persist: jest.fn(), stopPropagation: jest.fn() });
+      onClick({ persist: jest.fn(), stopPropagation: jest.fn() });
+    });
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith("/session"));
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+    expect(question()).toBeNull();
   });
 
   it("works in Arabic", async () => {
@@ -154,7 +176,7 @@ describe("Session player", () => {
     await useSessionStore.getState().start("Arms", "muscle", workout);
     await render(<SessionScreen />);
 
-    expect(screen.getByTestId("previous-0").props.children).toBe("10 × 10");
+    expect(plain(screen.getByTestId("previous-0").props.children)).toBe("10 × 10");
     await fireEvent.changeText(screen.getByTestId("weight-0"), "12,5");
     await fireEvent.changeText(screen.getByTestId("reps-0"), "10");
     expect(screen.getByTestId("weight-1").props.value).toBe("12,5"); // pre-filled
@@ -189,16 +211,44 @@ describe("Session player", () => {
     expect(mockRouter.back).toHaveBeenCalled();
   });
 
+  it("keeps numbers typed in Arabic digits, and shows the previous ones left to right", async () => {
+    const workout = useTrainStore.getState().workout;
+    await useLogStore.getState().saveSession({
+      id: "before", kind: "strength", title: "Before", completedAt: "2026-01-01T10:00:00.000Z", durationMin: 20, volumeKg: 125,
+      exercises: [{ id: workout[0].id, name: workout[0].name, sets: [{ reps: 10, weightKg: 12.5 }] }],
+    });
+    await act(async () => useAppStore.getState().setLocale("ar"));
+    await useSessionStore.getState().start("Arms", "muscle", workout);
+    await render(<SessionScreen />);
+    expect(screen.getByTestId("previous-0").props.children).toBe(ltr("12.5 ×\u00a010"));
+    await fireEvent.changeText(screen.getByTestId("weight-0"), "٨١٫٥");
+    await fireEvent.changeText(screen.getByTestId("reps-0"), "١٠");
+    await fireEvent.press(screen.getByTestId("done-0"));
+    expect(useSessionStore.getState().active!.exercises[0].sets[0]).toEqual({ weight: "81.5", reps: "10", done: true });
+    expect(screen.getByTestId("stat-volume").props.children).toBe("815");
+  });
+
+  it("writes decimals the French way", async () => {
+    const workout = useTrainStore.getState().workout;
+    await useLogStore.getState().saveSession({
+      id: "before", kind: "strength", title: "Before", completedAt: "2026-01-01T10:00:00.000Z", durationMin: 20, volumeKg: 125,
+      exercises: [{ id: workout[0].id, name: workout[0].name, sets: [{ reps: 10, weightKg: 12.5 }] }],
+    });
+    await act(async () => useAppStore.getState().setLocale("fr"));
+    await useSessionStore.getState().start("Arms", "muscle", workout);
+    await render(<SessionScreen />);
+    expect(plain(screen.getByTestId("previous-0").props.children)).toBe("12,5 × 10");
+    expect(screen.getByTestId("weight-0").props.placeholder).toBe("12,5");
+  });
+
   it("cannot save a workout with no completed sets, and can discard it", async () => {
     await useSessionStore.getState().start("Arms", "muscle", useTrainStore.getState().workout);
-    const alert = jest.spyOn(Alert, "alert").mockImplementation((_t, _m, buttons) => {
-      void buttons?.find((b) => b.style === "destructive")?.onPress?.();
-    });
     await render(<SessionScreen />);
     await fireEvent.press(screen.getByTestId("finish"));
     expect(screen.getByTestId("save-workout")).toBeDisabled();
     await fireEvent.press(screen.getByTestId("discard"));
-    expect(alert).toHaveBeenCalled();
+    expect(useSessionStore.getState().active).not.toBeNull();
+    await answer("Discard");
     await waitFor(() => expect(useSessionStore.getState().active).toBeNull());
     expect(await repos().sessions.count()).toBe(0);
   });
@@ -222,6 +272,22 @@ describe("Session player", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it("shows the rest hint only where it fits whole, never cut short", async () => {
+    const before = Dimensions.get("window");
+    const hint = DICTS.fr.session.restSub;
+    useAppStore.setState({ locale: "fr" });
+    useSessionStore.setState({ restUntil: Date.now() + 60_000, restTotal: 60 });
+    await render(<RestTimer />);
+    for (const [width, fontScale, shown] of [[411, 1, true], [411, 1.5, true], [360, 1, true], [360, 1.3, false], [320, 1, false]] as const) {
+      await act(() => Dimensions.set({ window: { ...before, width, fontScale } }));
+      expect({ width, fontScale, shown: screen.queryByText(hint) !== null }).toEqual({ width, fontScale, shown });
+      if (shown) expect(screen.getByText(hint).props.numberOfLines).toBeUndefined();
+      expect(screen.getByText(DICTS.fr.session.rest).props.numberOfLines).toBe(1); // "Repos", never broken inside the word
+    }
+    await act(() => Dimensions.set({ window: before }));
+    useAppStore.setState({ locale: "en" });
   });
 
   it("stops a rest that ended long ago without beeping", async () => {

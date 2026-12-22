@@ -1,8 +1,7 @@
 // Strings specific to the mobile app.
 const mobile = {
   mobile: {
-    exercisesOffline: "{count} exercises ready offline",
-    train: { body: "The three-step flow — equipment, muscles, workout — arrives in the next phase. The full exercise library is already on your phone." },
+    labelled: "{label}: {value}",
     cardio: {
       mode: { work: "Work", rest: "Rest" },
       blockOf: "Block {n} of {total}",
@@ -132,24 +131,19 @@ const mobile = {
       calories: "Estimated calories",
       zones: "Time in zones",
     },
-    header: { lightSoon: "Light theme is coming in a later update.", linkFailed: "Couldn't open the link." },
+    header: { toLight: "Switch to the light theme", toDark: "Switch to the dark theme", linkFailed: "Couldn't open the link." },
     flow: {
       stepOf: "Step {n} of 3",
       matching: { one: "{count} exercise matches", other: "{count} exercises match" },
-      pickEquipment: "Pick at least one piece of equipment.",
-      pickMuscles: "Pick at least one muscle.",
       replaceTitle: "Replace the workout in progress?",
       replaceBody: "The sets you've logged in it will be lost.",
       replace: "Replace",
-      editMuscles: "Change muscles",
-      startOver: "Start over",
       swapped: "Swapped for {name}",
     },
     exercise: {
       notFound: "This exercise isn't in the library.",
       useThis: "Use this one",
       photosOffline: "Photos load once you're online, then stay on your phone.",
-      current: "In your workout",
     },
     session: {
       exerciseOf: "Exercise {n} of {total}",
@@ -162,9 +156,8 @@ const mobile = {
       records: "New personal records",
       done: "Done",
       allDone: "All sets done. Finish when you're ready.",
-      restEnds: "Rest ends in {time}",
     },
-    error: { title: "Couldn't open your data", retry: "Try again" },
+    error: { title: "Couldn't open your data", body: "Your data has not been changed. Check that the phone has free space, then try again.", retry: "Try again", load: "Couldn't load this. Try again." },
   },
 };
 export default mobile;

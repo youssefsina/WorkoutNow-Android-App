@@ -7,7 +7,7 @@ import { type, type TextVariant } from "@/theme/tokens";
 export const MAX_FONT_SCALE = 1.4;
 
 const MUTED: readonly TextVariant[] = ["lead", "small", "eyebrow"];
-const COLOUR_CLASS = /(^|\s)text-(fg|muted|faint|ink|accent|ember|on-|z\d)/;
+const COLOUR_CLASS = /(^|\s)text-(fg|muted|faint|ink|accent|ember|glow|on-|z\d)/;
 
 /** Typeface, size and line height of a variant in the given script. Also used by text inputs. */
 export function textStyle(variant: TextVariant, arabic: boolean, weight?: FontWeight): TextStyle {

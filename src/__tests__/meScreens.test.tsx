@@ -5,7 +5,7 @@ import path from "path";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { shareAsync } from "expo-sharing";
 import { printToFileAsync } from "expo-print";
-import { Alert, type AlertButton } from "react-native";
+import { useConfirm } from "@/components/Confirm";
 import { useToast } from "@/components/Toast";
 import { DATASET } from "@/data/dataset";
 import { resetDatabaseForTests } from "@/db";
@@ -22,6 +22,7 @@ import { flushAll } from "@/stores/persist";
 import { useProfileStore } from "@/stores/profile";
 import { useSessionStore } from "@/stores/session";
 import { TRAIN_DEFAULTS, useTrainStore } from "@/stores/train";
+import { answer, question } from "@/test/confirm";
 import { sampleSession } from "@/test/helpers";
 import { openNodeDb, type NodeDb } from "@/test/nodeDb";
 
@@ -43,11 +44,6 @@ const type = async (id: string, value: string) => {
   await fireEvent(screen.getByTestId(id), "focus");
   await fireEvent.changeText(screen.getByTestId(id), value);
 };
-const alerts = () => jest.mocked(Alert.alert).mock.calls;
-const answer = async (label: string) => {
-  const button = (alerts().at(-1)![2] as AlertButton[]).find((b) => b.text === label)!;
-  await act(async () => button.onPress?.());
-};
 
 async function boot(db: NodeDb) {
   resetDatabaseForTests();
@@ -64,7 +60,7 @@ beforeEach(async () => {
   jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask", "performance"] });
   jest.setSystemTime(new Date(2026, 11, 22, 20));
   jest.clearAllMocks();
-  jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  useConfirm.setState({ question: null });
   useToast.setState({ message: null });
   await boot(openNodeDb());
 });
@@ -312,7 +308,7 @@ describe("weight", () => {
     expect([text("weight-2026-12-10-kg"), text("weight-2026-12-10-diff")]).toEqual(["81.0 kg", "−1.0 kg"]);
     expect(screen.queryByTestId("weight-2026-12-01-diff")).toBeNull();
     await press("weight-2026-12-20-delete");
-    expect(plain(alerts().at(-1)![1]!)).toContain("180.0 kg · 20 Dec");
+    expect(plain(question()!.body)).toContain("180.0 kg · 20 Dec");
     expect(log().weights).toHaveLength(3);
     await answer("Delete");
     await waitFor(() => expect(text("weight-latest")).toBe("81.0"));

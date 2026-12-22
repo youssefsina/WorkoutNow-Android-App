@@ -1,15 +1,18 @@
-import { router } from "expo-router";
 import { useState } from "react";
 import { useNow } from "@/hooks/useNow";
-import { Alert, Modal, Pressable, View } from "react-native";
+import { Modal, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { confirm } from "@/components/Confirm";
 import { Icon } from "@/components/icons/Icon";
+import { saveFailed } from "@/components/Toast";
 import { Button } from "@/components/ui/Button";
 import { Ring } from "@/components/ui/Ring";
 import { Text } from "@/components/ui/Text";
-import { fmtWeight, sessionStats } from "@/core/workoutSession";
+import { fromKg, sessionStats } from "@/core/workoutSession";
 import { useExerciseName, useIsRTL, useNum } from "@/hooks/useLocale";
 import { useT } from "@/hooks/useT";
+import { ltr } from "@/i18n/bidi";
+import { closeScreen } from "@/lib/nav";
 import { useSessionStore, type FinishResult } from "@/stores/session";
 import { useTheme } from "@/theme/ThemeProvider";
 import { shadows } from "@/theme/tokens";
@@ -25,45 +28,41 @@ export function FinishSheet({ open, onClose }: { open: boolean; onClose: () => v
   const unit = useSessionStore((s) => s.unit);
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<FinishResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
 
   const close = () => {
-    setError(null);
+    setError(false);
     onClose();
   };
 
   const leave = () => {
     setResult(null);
-    setError(null);
+    setError(false);
     onClose();
-    if (router.canGoBack()) router.back();
-    else router.replace("/");
+    closeScreen("/");
   };
 
   const save = async () => {
     setSaving(true);
-    setError(null);
+    setError(false);
     try {
       setResult(await useSessionStore.getState().finish());
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      console.warn("The workout could not be saved", e);
+      setError(true);
     } finally {
       setSaving(false);
     }
   };
 
   const discard = () =>
-    Alert.alert(t("mobile.session.discardTitle"), t("mobile.session.discardBody"), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("session.discard"),
-        style: "destructive",
-        onPress: async () => {
-          await useSessionStore.getState().discard();
-          leave();
-        },
-      },
-    ]);
+    confirm({
+      title: t("mobile.session.discardTitle"),
+      body: t("mobile.session.discardBody"),
+      action: t("session.discard"),
+      danger: true,
+      onConfirm: () => void useSessionStore.getState().discard().catch(saveFailed).then(leave),
+    });
 
   const theme = useTheme();
   const now = useNow(15000);
@@ -72,7 +71,7 @@ export function FinishSheet({ open, onClose }: { open: boolean; onClose: () => v
   const pct = stats && stats.total ? stats.done / stats.total : 0;
 
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={result ? leave : close} statusBarTranslucent>
+    <Modal visible={open} transparent animationType="slide" onRequestClose={result ? leave : close} statusBarTranslucent navigationBarTranslucent>
       <View className="flex-1 justify-end bg-scrim/60" style={{ direction: rtl ? "rtl" : "ltr" }}>
         <Pressable className="flex-1" onPress={result ? undefined : close} accessibilityLabel={t("common.close")} />
         <View className="rounded-t-[28px] border border-b-0 border-line bg-surface px-5 pt-3" style={{ paddingBottom: insets.bottom + 20, boxShadow: shadows(theme).lift }} testID="finish-sheet">
@@ -98,7 +97,7 @@ export function FinishSheet({ open, onClose }: { open: boolean; onClose: () => v
                   {result.records.map((r) => (
                     <Text key={r.id} variant="body">
                       {`${exName(r.id, r.name)}  `}
-                      <Text variant="label" style={{ writingDirection: "ltr" }}>{`${fmtWeight(r.weightKg, unit)} ${unit} × ${r.reps}`}</Text>
+                      <Text variant="label">{ltr(`${num(fromKg(r.weightKg, unit), { maximumFractionDigits: 1 })} ${unit} × ${num(r.reps)}`)}</Text>
                     </Text>
                   ))}
                 </View>
@@ -138,8 +137,8 @@ export function FinishSheet({ open, onClose }: { open: boolean; onClose: () => v
                 </Text>
               ) : null}
               {error ? (
-                <Text variant="small" className="text-center text-ember">
-                  {error}
+                <Text variant="small" className="text-center text-ember-strong">
+                  {t("mobile.me.failed")}
                 </Text>
               ) : null}
               <View className="w-full gap-2">

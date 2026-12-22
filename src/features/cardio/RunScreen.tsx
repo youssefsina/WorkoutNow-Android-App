@@ -1,10 +1,10 @@
 import { useKeepAwake } from "expo-keep-awake";
-import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { confirm } from "@/components/Confirm";
 import { Icon } from "@/components/icons/Icon";
-import { toast } from "@/components/Toast";
+import { saveFailed, toast } from "@/components/Toast";
 import { Button, IconButton, Progress, Tag } from "@/components/ui/Button";
 import { Glow } from "@/components/ui/Glow";
 import { Text } from "@/components/ui/Text";
@@ -18,13 +18,14 @@ import { useNow } from "@/hooks/useNow";
 import { useTight } from "@/hooks/useTight";
 import { useT } from "@/hooks/useT";
 import { ltr } from "@/i18n/bidi";
+import { closeScreen } from "@/lib/nav";
 import { useCardioStore } from "@/stores/cardio";
 import { useTheme } from "@/theme/ThemeProvider";
 import { zoneGlow } from "@/theme/tokens";
-import { rangeText, ZonePill, ZoneTimeline, zoneToken } from "./parts";
+import { rangeText, ZonePill, zoneText, ZoneTimeline, zoneToken } from "./parts";
 import { useCues } from "./useCues";
 
-const leave = () => (router.canGoBack() ? router.back() : router.replace("/cardio"));
+const leave = () => closeScreen("/cardio");
 
 /** Full-screen interval timer. Leaving it keeps the session running. */
 export function RunScreen() {
@@ -166,7 +167,7 @@ function Countdown({ active, pos }: { active: ActiveCardio; pos: RunPosition }) 
         <View className={tight ? "gap-1" : "flex-row justify-between gap-3"}>
           <Text variant="label" weight="400" className={`text-muted ${tight ? "" : "flex-1"}`} numberOfLines={2} testID="next-block">
             {next
-              ? [`${t("cardio.next")}: ${next.label}`, t("cardio.zShort", { n: next.zone }), ...(nextSetting?.values.map((v) => ltr(v.value)) ?? [])].join(" · ")
+              ? [t("mobile.labelled", { label: t("cardio.next"), value: next.label }), t("cardio.zShort", { n: next.zone }), ...(nextSetting?.values.map((v) => ltr(v.value)) ?? [])].join(" · ")
               : t("cardio.lastBlock")}
           </Text>
           <Text variant="label" weight="400" tabular className="text-muted">
@@ -228,35 +229,32 @@ function Summary({ active, now, done }: { active: ActiveCardio; now: number; don
   const num = useNum();
   const theme = useTheme();
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
   const s = summary(active, now);
 
   const save = async () => {
     setSaving(true);
-    setError(null);
+    setError(false);
     try {
       if (await useCardioStore.getState().save()) {
         toast(t("cardio.saved"));
         leave();
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      console.warn("The session could not be saved", e);
+      setError(true);
     } finally {
       setSaving(false);
     }
   };
   const discard = () =>
-    Alert.alert(t("mobile.cardio.discardTitle"), t("mobile.cardio.discardBody"), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("session.discard"),
-        style: "destructive",
-        onPress: async () => {
-          await useCardioStore.getState().discard();
-          leave();
-        },
-      },
-    ]);
+    confirm({
+      title: t("mobile.cardio.discardTitle"),
+      body: t("mobile.cardio.discardBody"),
+      action: t("session.discard"),
+      danger: true,
+      onConfirm: () => void useCardioStore.getState().discard().catch(saveFailed).then(leave),
+    });
 
   return (
     <View className="w-full max-w-[400px] gap-7 self-center" testID="cardio-summary">
@@ -267,7 +265,7 @@ function Summary({ active, now, done }: { active: ActiveCardio; now: number; don
         </Text>
         <Text variant="lead">{t("cardio.minutesWord")}</Text>
         <Text variant="label" weight="400" className="pt-1 text-center text-muted" testID="cardio-intervals">
-          {`${t("mobile.cardio.intervals")}: ${ltr(`${s.intervals.done}/${s.intervals.total}`)}${s.kcal !== null ? ` · ${t("cardio.kcalEst", { kcal: num(s.kcal) })}` : ""}`}
+          {`${t("mobile.labelled", { label: t("mobile.cardio.intervals"), value: ltr(`${s.intervals.done}/${s.intervals.total}`) })}${s.kcal !== null ? ` · ${t("cardio.kcalEst", { kcal: num(s.kcal) })}` : ""}`}
         </Text>
       </View>
       <View className="flex-row gap-1.5">
@@ -276,15 +274,15 @@ function Summary({ active, now, done }: { active: ActiveCardio; now: number; don
             <Text variant="heading" tabular>
               {num(Math.round(m))}
             </Text>
-            <Text variant="small" weight="600" style={{ color: theme[zoneToken(ZONES[i].z)] }}>
+            <Text variant="small" weight="600" style={{ color: theme[zoneText(ZONES[i].z)] }}>
               {t("cardio.zShort", { n: i + 1 })}
             </Text>
           </View>
         ))}
       </View>
       {!s.canSave || error ? (
-        <Text variant="small" className={`text-center ${error ? "text-ember" : "text-muted"}`}>
-          {error ?? t("mobile.cardio.tooShort")}
+        <Text variant="small" className={`text-center ${error ? "text-ember-strong" : "text-muted"}`}>
+          {t(error ? "mobile.me.failed" : "mobile.cardio.tooShort")}
         </Text>
       ) : null}
       <View className="gap-2">

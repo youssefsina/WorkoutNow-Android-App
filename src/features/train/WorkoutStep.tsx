@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { ExerciseImage } from "@/components/ExerciseImage";
@@ -12,6 +11,8 @@ import { GOALS, formatRest } from "@/core/training";
 import type { PlannedExercise } from "@/core/types";
 import { useExerciseName, useNum } from "@/hooks/useLocale";
 import { useT } from "@/hooks/useT";
+import { ltr } from "@/i18n/bidi";
+import { openScreen } from "@/lib/nav";
 import { fmtList } from "@/i18n";
 import { useLogStore } from "@/stores/log";
 import { MAX_COUNT, MIN_COUNT, useTrainStore } from "@/stores/train";
@@ -49,7 +50,7 @@ export function WorkoutStep() {
                 accessibilityHint={g.blurb}
                 hitSlop={{ top: 8, bottom: 8 }}
                 testID={`goal-${g.key}`}
-                className={`items-center rounded-full px-3.5 py-1.5 ${on ? "bg-surface" : ""}`}
+                className={`items-center rounded-full px-3.5 py-1.5 ${on ? "bg-surface" : "bg-raised"}`}
                 style={on ? { boxShadow: shadows(theme).card } : undefined}
               >
                 <Text variant="label" className={on ? "text-fg" : "text-muted"} style={{ fontSize: 13 }}>
@@ -72,7 +73,7 @@ export function WorkoutStep() {
 
       {missing.length > 0 ? (
         <View className="flex-row items-start gap-2.5 rounded-2xl border border-z4/25 bg-z4/10 px-4 py-3">
-          <Icon name="alert" size={16} color="z4" />
+          <Icon name="alert" size={16} color="z4Strong" />
           <Text variant="small" className="flex-1 text-fg">
             {t("train.missing", { count: missing.length, muscles: fmtList(missing.map(muscleLabel)) })}
           </Text>
@@ -98,7 +99,7 @@ export function WorkoutStep() {
                 restLabel={t("train.restAfter", { rest: formatRest(ex.rest) })}
                 meta={`${muscleLabel(ex.focus)} · ${equipmentLabel(ex.equipment)}`}
                 number={num(i + 1, { minimumIntegerDigits: 2 })}
-                onOpen={() => router.push({ pathname: "/exercise/[id]", params: { id: ex.id, slot: String(i) } })}
+                onOpen={() => openScreen({ pathname: "/exercise/[id]", params: { id: ex.id, slot: String(i) } })}
                 onSwap={() => doSwap(i)}
                 onRemove={() => {
                   removeAt(i);
@@ -148,8 +149,8 @@ function ExerciseRow(p: {
             {p.meta}
           </Text>
           <View className="mt-1 flex-row items-center gap-2">
-            <Text weight="600" variant="label" tabular style={{ fontSize: 13, writingDirection: "ltr" }}>
-              {`${p.ex.sets} × ${p.ex.reps}`}
+            <Text weight="600" variant="label" tabular style={{ fontSize: 13 }}>
+              {ltr(`${p.ex.sets} × ${p.ex.reps}`)}
             </Text>
             <View className="h-1 w-1 rounded-full bg-faint" />
             <Text weight="400" variant="label" className="flex-shrink text-muted" numberOfLines={1} style={{ fontSize: 13 }}>

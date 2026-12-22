@@ -43,8 +43,8 @@ export function StepHeader({ step, summaries, canReach, onStep }: { step: TrainS
               >
                 {state === "done" ? <Icon name="check" size={18} strokeWidth={2.6} color="onInk" /> : <Icon name={icon} size={19} color={state === "active" ? "onAccent" : "faint"} />}
               </View>
-              <Text weight="600" variant="label" numberOfLines={1} className={`mt-2.5 text-center ${state === "todo" ? "text-faint" : "text-fg"}`} style={{ fontSize: 13 }}>
-                <Text weight="600" variant="label" className="text-faint" style={{ fontSize: 13 }}>
+              <Text weight="600" variant="label" numberOfLines={1} maxFontSizeMultiplier={1.2} className={`mt-2.5 text-center ${state === "todo" ? "text-faint" : "text-fg"}`} style={{ fontSize: 13 }}>
+                <Text weight="600" variant="label" maxFontSizeMultiplier={1.2} className="text-faint" style={{ fontSize: 13 }}>
                   {`${num(i + 1, { minimumIntegerDigits: 2 })} `}
                 </Text>
                 {label}
@@ -73,7 +73,7 @@ function Track({ step }: { step: TrainStep }) {
   return (
     <View className="absolute top-[19px] h-0.5 rounded-full bg-fg/10" style={{ left: "16.66%", right: "16.66%", alignItems: "flex-start", direction: rtl ? "rtl" : "ltr" }}>
       <Animated.View style={[{ height: "100%" }, style]}>
-        <View className="flex-1 rounded-full bg-accent" />
+        <View className="flex-1 rounded-full bg-accent-strong" />
       </Animated.View>
     </View>
   );

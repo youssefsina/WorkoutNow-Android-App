@@ -1,13 +1,13 @@
 import { resetDatabaseForTests, repos } from "@/db";
 import { activeLocale } from "@/i18n";
-import { useAppStore } from "@/stores/app";
+import { THEME_KEY, useAppStore } from "@/stores/app";
 import { useLogStore } from "@/stores/log";
 import { openNodeDb } from "@/test/nodeDb";
 import { sampleSession, tinyDataset } from "@/test/helpers";
 
 const reset = () => {
   resetDatabaseForTests();
-  useAppStore.setState({ status: "idle", error: null, locale: "en", exerciseCount: 0 });
+  useAppStore.setState({ status: "idle", error: null, locale: "en", scheme: "dark", exerciseCount: 0 });
   useLogStore.setState({ sessions: [], favorites: [], weights: [], pendingSync: 0, hydrated: false });
 };
 
@@ -33,6 +33,37 @@ describe("app store", () => {
     reset();
     await useAppStore.getState().boot({ open: async () => db, dataset: tinyDataset() });
     expect(useAppStore.getState().locale).toBe("ar");
+  });
+
+  it("starts dark, and restores the chosen theme on the next boot", async () => {
+    const db = openNodeDb();
+    await useAppStore.getState().boot({ open: async () => db, dataset: tinyDataset() });
+    expect(useAppStore.getState().scheme).toBe("dark");
+    await useAppStore.getState().setScheme("light");
+    reset();
+    await useAppStore.getState().boot({ open: async () => db, dataset: tinyDataset() });
+    expect(useAppStore.getState().scheme).toBe("light");
+  });
+
+  it("ignores a damaged theme setting", async () => {
+    const db = openNodeDb();
+    await useAppStore.getState().boot({ open: async () => db, dataset: tinyDataset() });
+    await repos().settings.set(THEME_KEY, "sepia");
+    reset();
+    await useAppStore.getState().boot({ open: async () => db, dataset: tinyDataset() });
+    expect(useAppStore.getState()).toMatchObject({ status: "ready", scheme: "dark" });
+  });
+
+  it("shows a failure after the settings were read in the chosen language and theme", async () => {
+    const db = openNodeDb();
+    await useAppStore.getState().boot({ open: async () => db, dataset: tinyDataset() });
+    await useAppStore.getState().setLocale("fr");
+    await useAppStore.getState().setScheme("light");
+    reset();
+    const broken = jest.spyOn(useLogStore.getState(), "hydrate").mockRejectedValueOnce(new Error("disk I/O error"));
+    await useAppStore.getState().boot({ open: async () => db, dataset: tinyDataset() });
+    expect(useAppStore.getState()).toMatchObject({ status: "error", locale: "fr", scheme: "light" });
+    broken.mockRestore();
   });
 });
 

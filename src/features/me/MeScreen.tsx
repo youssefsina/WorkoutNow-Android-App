@@ -46,7 +46,7 @@ export function MeScreen() {
           <Text variant="small" className="text-faint">
             {t("me.refs")}
           </Text>
-          <Text variant="small">{t("mobile.me.version", { v: Constants.expoConfig?.version ?? "0.1.0" })}</Text>
+          <Text variant="small">{t("mobile.me.version", { v: Constants.expoConfig?.version ?? "–" })}</Text>
         </View>
       </Screen>
     </KeyboardAvoidingView>

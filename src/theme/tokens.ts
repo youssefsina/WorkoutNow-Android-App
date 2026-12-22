@@ -10,8 +10,9 @@ export type Palette = Record<ColorToken, string>;
 
 export const colors: Record<ColorScheme, Palette> = { dark: palette.dark, light: palette.light };
 
-/** The app ships the dark graphite + volt theme. The light theme arrives with the settings phase. */
+/** Until the user picks one, as on the web. */
 export const DEFAULT_SCHEME: ColorScheme = "dark";
+export const isColorScheme = (v: unknown): v is ColorScheme => v === "dark" || v === "light";
 
 /** `#RRGGBB[AA]` → channels. */
 function channels(hex: string) {
@@ -42,7 +43,7 @@ export function cssVariables(p: Palette): Record<`--${string}`, string> {
 /** The web's shadows (tailwind.config.ts) as React Native box shadows. */
 export const shadows = (p: Palette) => ({
   /** Floating bars, menus and sheets. */
-  lift: `0px 20px 40px -20px ${alpha(p.scrim, 0.5)}`,
+  lift: `0px 20px 40px -20px ${p.shadow}`,
   /** Selected cards, the active step and the current exercise. */
   glow: `0px 0px 0px 1px ${p.glow}, 0px 8px 30px -8px ${p.glow}`,
   card: `0px 1px 2px 0px ${alpha(p.scrim, 0.2)}`,
@@ -53,15 +54,17 @@ export const shadows = (p: Palette) => ({
  * are centred 10% and 20% above it. Android ignores gradients with a negative position, so the box
  * starts `above` the screen and the centres are measured from there.
  */
-export const screenGlow = (p: Palette) => {
+export const screenGlow = (scheme: ColorScheme) => {
+  const p = colors[scheme];
+  const strength = scheme === "light" ? 0.55 : 1;
   const height = 520;
   const above = height * 0.2;
   return {
     above,
     height: height + above,
     image:
-      `radial-gradient(75% ${height * 0.85}px at 15% ${above - height * 0.1}px, ${alpha(p.glow, 0.62)}, ${alpha(p.glow, 0)} 65%), ` +
-      `radial-gradient(45% ${height * 0.6}px at 60% 0px, ${alpha(p.glow2, 0.28)}, ${alpha(p.glow2, 0)} 70%)`,
+      `radial-gradient(75% ${height * 0.85}px at 15% ${above - height * 0.1}px, ${alpha(p.glow, 0.62 * strength)}, ${alpha(p.glow, 0)} 65%), ` +
+      `radial-gradient(45% ${height * 0.6}px at 60% 0px, ${alpha(p.glow2, 0.28 * strength)}, ${alpha(p.glow2, 0)} 70%)`,
   };
 };
 
@@ -100,4 +103,5 @@ export const type = {
 
 export type TextVariant = keyof typeof type;
 
-export const motion = { fast: 150, base: 220, slow: 360, spring: { stiffness: 500, damping: 38 } } as const;
+/** Milliseconds. `screen` is about as long as Android takes to slide a screen in. The spring is the web's, whose mass is 1; Reanimated would assume 4 and swing. */
+export const motion = { fast: 150, base: 220, slow: 360, screen: 500, spring: { mass: 1, stiffness: 500, damping: 38 } } as const;

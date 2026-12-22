@@ -149,7 +149,7 @@ const app: Shape<typeof en> = {
     bmi: "IMC {value} ({label}). L'IMC ne distingue pas le muscle du gras, considérez-le comme un repère approximatif.",
     weeklyPlan: "Programme hebdomadaire",
     allSplits: "Tous les programmes",
-    following: "Vous suivez {name}, {days} jours par semaine. La séance du jour s'affiche dans l'onglet Entraîner.",
+    following: "Vous suivez {name}, {days} jours par semaine. La séance du jour s'affiche dans l'onglet Entraînement.",
     goodFit: "Pour {days} jours par semaine, {name} convient bien.",
     followName: "Suivre {name}",
     stopPlan: "Arrêter de suivre un programme",

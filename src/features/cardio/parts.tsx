@@ -11,6 +11,9 @@ import { alpha, type ColorToken } from "@/theme/tokens";
 
 export const zoneToken = (z: ZoneIndex) => `z${z}` as ColorToken;
 
+/** The zone colour in its readable form, for text and small icons. */
+export const zoneText = (z: ZoneIndex) => `z${z}Strong` as ColorToken;
+
 /** "114–133", left to right in every language. */
 export const rangeText = ([lo, hi]: readonly [number, number]) => ltr(`${lo}–${hi}`);
 
@@ -58,10 +61,10 @@ export function ZoneTimeline({ phases, height, index, at }: { phases: Phase[]; h
 
 /** Label in a zone's colour on a tint of it. */
 export function ZonePill({ zone, label }: { zone: ZoneIndex; label: string }) {
-  const color = useTheme()[zoneToken(zone)];
+  const theme = useTheme();
   return (
-    <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: alpha(color, 0.17) }}>
-      <Text variant="small" weight="600" style={{ color }}>
+    <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: alpha(theme[zoneToken(zone)], 0.17) }}>
+      <Text variant="small" weight="600" style={{ color: theme[zoneText(zone)] }}>
         {label}
       </Text>
     </View>

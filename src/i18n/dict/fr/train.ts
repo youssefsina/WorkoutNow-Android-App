@@ -42,7 +42,7 @@ const train: Shape<typeof en> = {
     more: "Plus d'exercices",
     shuffle: "Tout mélanger",
     noOther: "Aucune autre option avec votre matériel",
-    missing: { one: "Aucun exercice {muscles} avec votre matériel. Ajoutez du matériel à l'étape 1 pour le couvrir.", other: "Aucun exercice {muscles} avec votre matériel. Ajoutez du matériel à l'étape 1 pour les couvrir." },
+    missing: { one: "Aucun exercice pour {muscles} avec votre matériel. Ajoutez du matériel à l'étape 1 pour le couvrir.", other: "Aucun exercice pour {muscles} avec votre matériel. Ajoutez du matériel à l'étape 1 pour les couvrir." },
     removed: "{name} retiré",
     readyToBuild: "Prêt à préparer {title}.",
     empty: "Votre séance est vide.",

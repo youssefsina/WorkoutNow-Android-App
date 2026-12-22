@@ -180,10 +180,10 @@ function Dot({ kind, size }: { kind: GridDay["kind"]; size: number }) {
   if (kind === "both") {
     return (
       <View key="both" style={[box, { flexDirection: "row", overflow: "hidden" }]} testID="dot-both">
-        <View style={{ flex: 1, backgroundColor: theme.accent }} />
+        <View style={{ flex: 1, backgroundColor: theme.accentStrong }} />
         <View style={{ flex: 1, backgroundColor: theme.ember }} />
       </View>
     );
   }
-  return <View key={kind ?? "none"} style={[box, { backgroundColor: kind === "strength" ? theme.accent : kind === "cardio" ? theme.ember : alpha(theme.fg, 0.2) }]} testID={`dot-${kind ?? "none"}`} />;
+  return <View key={kind ?? "none"} style={[box, { backgroundColor: kind === "strength" ? theme.accentStrong : kind === "cardio" ? theme.ember : alpha(theme.fg, 0.2) }]} testID={`dot-${kind ?? "none"}`} />;
 }

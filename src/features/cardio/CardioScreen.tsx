@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import { useMemo } from "react";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/icons/Icon";
@@ -19,13 +18,14 @@ import { useIsRTL, useNum } from "@/hooks/useLocale";
 import { useNow } from "@/hooks/useNow";
 import { useTight } from "@/hooks/useTight";
 import { useT } from "@/hooks/useT";
+import { openScreen } from "@/lib/nav";
 import { useCardioStore } from "@/stores/cardio";
 import { useLogStore } from "@/stores/log";
 import { useProfileStore } from "@/stores/profile";
 import { useTheme } from "@/theme/ThemeProvider";
 import { alpha } from "@/theme/tokens";
 import { ltr } from "@/i18n/bidi";
-import { Columns, rangeText, SettingChips, ZoneTimeline, zoneToken } from "./parts";
+import { Columns, rangeText, SettingChips, zoneText, ZoneTimeline, zoneToken } from "./parts";
 
 export function CardioScreen() {
   const t = useT();
@@ -35,7 +35,7 @@ export function CardioScreen() {
 
   return (
     <Screen tab testID="screen-cardio">
-      {running ? <ResumeCard label={`${findSession(running.sessionId)!.name}${running.pausedAt ? ` · ${t("mobile.cardio.paused")}` : ""}`} onPress={() => router.push("/cardio-run")} testID="cardio-resume" /> : null}
+      {running ? <ResumeCard label={`${findSession(running.sessionId)!.name}${running.pausedAt ? ` · ${t("mobile.cardio.paused")}` : ""}`} onPress={() => openScreen("/cardio-run")} testID="cardio-resume" /> : null}
       <View className="gap-2 pt-2">
         <Text variant="eyebrow">{t("nav.cardio")}</Text>
         <Text variant="display">{t("cardio.title")}</Text>
@@ -136,7 +136,7 @@ function WeekCard() {
           <View className="flex-row flex-wrap items-center gap-2 pt-1.5">
             <View className="flex-row gap-1">
               {Array.from({ length: plan.strengthDays }, (_, i) => (
-                <View key={i} className={`h-2 w-5 rounded-full ${i < week.strengthDays ? "bg-accent" : "bg-fg/10"}`} />
+                <View key={i} className={`h-2 w-5 rounded-full ${i < week.strengthDays ? "bg-accent-strong" : "bg-fg/10"}`} />
               ))}
             </View>
             <Text variant="small">{t("cardio.strengthDays", { done: week.strengthDays, total: plan.strengthDays })}</Text>
@@ -176,7 +176,6 @@ function Zones() {
         ))}
       </View>
       {ZONES.map((z) => {
-        const color = theme[zoneToken(z.z)];
         const range = (
           <View className={tight ? "flex-row items-baseline gap-1.5" : "items-end"}>
             <Text variant="title" tabular testID={`zone-${z.z}-range`}>
@@ -188,8 +187,8 @@ function Zones() {
         return (
           <Card key={z.z} className="gap-2.5 p-4" testID={`zone-${z.z}`}>
             <View className="flex-row items-center gap-3">
-              <View className="h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: alpha(color, 0.18) }}>
-                <Text variant="heading" weight="700" maxFontSizeMultiplier={1.1} style={{ color }}>
+              <View className="h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: alpha(theme[zoneToken(z.z)], 0.18) }}>
+                <Text variant="heading" weight="700" maxFontSizeMultiplier={1.1} style={{ color: theme[zoneText(z.z)] }}>
                   {t("cardio.zShort", { n: z.z })}
                 </Text>
               </View>
@@ -223,7 +222,7 @@ function SessionCard({ session }: { session: CardioSession }) {
   const setting = machineSetting(machine, main.zone, profile, { allOut: main.allOut });
   return (
     <Pressable
-      onPress={() => router.push({ pathname: "/cardio-plan/[id]", params: { id: session.id } })}
+      onPress={() => openScreen({ pathname: "/cardio-plan/[id]", params: { id: session.id } })}
       accessibilityRole="button"
       testID={`session-${session.id}`}
       className="gap-3 rounded-3xl border border-line bg-surface/80 p-5 active:bg-raised"

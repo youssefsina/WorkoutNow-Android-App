@@ -8,7 +8,7 @@ export function Stat({ value, label, testID }: { value: string; label: string; t
       <Text variant="stat" tabular testID={testID} numberOfLines={1}>
         {value}
       </Text>
-      <Text variant="eyebrow" className="mt-0.5" numberOfLines={1}>
+      <Text variant="eyebrow" className="mt-0.5" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
         {label}
       </Text>
     </View>

@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Alert } from "react-native";
+import { confirm } from "@/components/Confirm";
 import { toast } from "@/components/Toast";
 import { findSplit } from "@/core/plan";
 import type { Split, SplitDay } from "@/core/splits";
@@ -22,15 +22,15 @@ export function follow(split: Split) {
     toast(tr("mobile.splits.followed", { name: split.name }));
   };
   if (!current) return go();
-  Alert.alert(tr("mobile.splits.switchTitle", { name: split.name }), tr("mobile.splits.switchBody", { current: current.name }), [
-    { text: tr("common.cancel"), style: "cancel" },
-    { text: tr("mobile.splits.switch"), onPress: go },
-  ]);
+  confirm({ title: tr("mobile.splits.switchTitle", { name: split.name }), body: tr("mobile.splits.switchBody", { current: current.name }), action: tr("mobile.splits.switch"), onConfirm: go });
 }
 
 export function stopFollowing(split: Split) {
-  Alert.alert(tr("mobile.splits.stopTitle", { name: split.name }), tr("mobile.splits.stopBody"), [
-    { text: tr("common.cancel"), style: "cancel" },
-    { text: tr("mobile.splits.stop"), style: "destructive", onPress: () => useProfileStore.getState().stopPlan() },
-  ]);
+  confirm({
+    title: tr("mobile.splits.stopTitle", { name: split.name }),
+    body: tr("mobile.splits.stopBody"),
+    action: tr("mobile.splits.stop"),
+    danger: true,
+    onConfirm: () => useProfileStore.getState().stopPlan(),
+  });
 }

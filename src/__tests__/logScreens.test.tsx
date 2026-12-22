@@ -3,7 +3,8 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { Alert, StyleSheet, type AlertButton } from "react-native";
+import { StyleSheet } from "react-native";
+import { useConfirm } from "@/components/Confirm";
 import { useToast } from "@/components/Toast";
 import type { LoggedSession } from "@/core/types";
 import { DATASET } from "@/data/dataset";
@@ -18,6 +19,7 @@ import { HISTORY_PAGE, useLogStore } from "@/stores/log";
 import { useProfileStore } from "@/stores/profile";
 import { useSessionStore } from "@/stores/session";
 import { TRAIN_DEFAULTS, useTrainStore } from "@/stores/train";
+import { answer, question } from "@/test/confirm";
 import { sampleSession } from "@/test/helpers";
 import { openNodeDb, type NodeDb } from "@/test/nodeDb";
 
@@ -54,12 +56,6 @@ const save = async (...sessions: LoggedSession[]) => {
   for (const s of sessions) await act(() => log().saveSession(s));
 };
 
-const alerts = () => jest.mocked(Alert.alert).mock.calls;
-/** Presses a button of the confirmation that is on screen. */
-const answer = async (label: string) => {
-  const button = (alerts().at(-1)![2] as AlertButton[]).find((b) => b.text === label)!;
-  await act(async () => button.onPress?.());
-};
 const open = async (id: string) => fireEvent.press(await screen.findByTestId(`session-${id}-toggle`));
 
 /** A new process on the same database, as after a force stop. */
@@ -81,7 +77,7 @@ beforeEach(async () => {
   jest.setSystemTime(new Date(2026, 11, 22, 20));
   jest.clearAllMocks();
   mockRouter.canDismiss.mockReturnValue(false);
-  jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  useConfirm.setState({ question: null });
   useToast.setState({ message: null });
   await boot(openNodeDb());
 });
@@ -189,7 +185,7 @@ describe("dashboard", () => {
   it("offers a retry when the history can't be read", async () => {
     const broken = jest.spyOn(repos().sessions, "topLifts").mockRejectedValueOnce(new Error("disk I/O error"));
     await render(<LogScreen />);
-    expect(await screen.findByText("disk I/O error")).toBeTruthy();
+    expect(await screen.findByText("Couldn't load this. Try again.")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("log-retry"));
     expect(await screen.findByTestId("week-sessions")).toBeTruthy();
     expect(screen.queryByTestId("log-error")).toBeNull();
@@ -283,8 +279,8 @@ describe("deleting", () => {
 
     await open("heavy");
     await fireEvent.press(await screen.findByTestId("session-heavy-delete"));
-    expect(alerts()[0][0]).toBe("Delete this session?");
-    expect(plain(alerts()[0][1]!)).toContain("Push · 22 Dec");
+    expect(question()!.title).toBe("Delete this session?");
+    expect(plain(question()!.body)).toContain("Push · 22 Dec");
     expect(log().total).toBe(3); // not before the answer
     await answer("Cancel");
     expect(log().total).toBe(3);
@@ -311,9 +307,11 @@ describe("deleting", () => {
     const del = await screen.findByTestId("session-a-delete");
     await fireEvent.press(del);
     await fireEvent.press(del);
+    const { onConfirm } = question()!;
     await answer("Delete");
+    await waitFor(() => expect(log().total).toBe(1));
     useToast.setState({ message: null });
-    await answer("Delete");
+    await act(async () => onConfirm()); // the same question answered again
     expect(log().total).toBe(1);
     expect(useToast.getState().message).toBeNull();
     expect((await repos().syncQueue.get("session", "a"))!.op).toBe("delete");

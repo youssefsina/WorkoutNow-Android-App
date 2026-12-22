@@ -104,3 +104,6 @@ jest.mock("expo-print", () => {
 });
 
 jest.mock("expo-sharing", () => ({ shareAsync: jest.fn(async () => {}) }));
+
+// Tests tap faster than a screen can slide in, on purpose. nav.test.ts checks the guard against that.
+(require("./src/theme/tokens").motion as { screen: number }).screen = 0;
