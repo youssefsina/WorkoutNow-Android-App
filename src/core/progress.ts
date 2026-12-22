@@ -2,6 +2,8 @@
 // Epley (1985): 1RM ≈ w × (1 + reps / 30). Estimates are most reliable at 10 reps or fewer
 // (LeSuer et al., J Strength Cond Res 1997), so heavier sets are preferred.
 
+import { moderateEquivalent } from "./cardio";
+import { dayKey, startOfWeek } from "./dates";
 import type { LoggedSession } from "./types";
 
 export function e1rm(weightKg: number, reps: number): number {
@@ -46,4 +48,14 @@ export function newRecords(session: LoggedSession, history: LoggedSession[]): Be
     if (prev && b.e1rm > prev.e1rm + 0.01) out.push(b);
   });
   return out;
+}
+
+/** This week's training against the weekly targets: moderate-equivalent cardio minutes and days with strength work. */
+export function weekStats(sessions: LoggedSession[], now: number): { moderate: number; strengthDays: number } {
+  const from = startOfWeek(new Date(now)).getTime();
+  const week = sessions.filter((s) => Date.parse(s.completedAt) >= from);
+  return {
+    moderate: week.reduce((sum, s) => sum + (s.cardio ? moderateEquivalent(s.cardio.zoneMinutes) : 0), 0),
+    strengthDays: new Set(week.filter((s) => s.kind === "strength").map((s) => dayKey(new Date(s.completedAt)))).size,
+  };
 }

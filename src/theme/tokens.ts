@@ -65,6 +65,9 @@ export const screenGlow = (p: Palette) => {
   };
 };
 
+/** Light in a zone's colour behind the cardio countdown (the web runner's background). */
+export const zoneGlow = (color: string, strength: number) => `radial-gradient(80% 60% at 50% 40%, ${alpha(color, strength)}, ${alpha(color, 0)} 70%)`;
+
 /** Heart-rate zone colours, Z1–Z5. */
 export const zoneColors = (p: Palette) => [p.z1, p.z2, p.z3, p.z4, p.z5];
 

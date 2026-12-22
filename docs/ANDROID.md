@@ -125,7 +125,7 @@ Everything Android-specific is in `app.json`; the `android/` folder is generated
 | Permission | Why |
 | --- | --- |
 | `INTERNET` | Loading exercise photos (everything else works offline) |
-| `VIBRATE` | Haptics when a set is completed and when rest ends |
+| `VIBRATE` | Haptics when a set is completed, when rest ends and when a cardio block changes |
 | `MODIFY_AUDIO_SETTINGS` | Playing the rest-timer chime (`expo-audio`) |
 | `ACCESS_NETWORK_STATE`, `WAKE_LOCK` | Declared by Media3 ExoPlayer, the Android media library behind `expo-audio` |
 | `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added by AndroidX to protect the app's own broadcast receivers |
@@ -155,13 +155,14 @@ What was checked on the emulator:
 - **Train:** equipment cards with photos and counts, the Home gym preset and Clear, the body map (front and back, select and unselect by tapping), quick picks, building a workout, goals, exercise count, shuffle, swap, remove, the exercise guide and its alternatives.
 - **Workout player:** moving between exercises (strip, previous, next), typing weights and reps with the number keyboard (decimals included), the previous session's numbers, completing sets, the rest timer (count-down, −15 s, +15 s, skip, end of rest), kg/lb switching, adding sets, finishing and saving.
 - **Android behaviour:** the back button (steps back through the builder, closes the exercise guide, leaves the player while the workout keeps running), going to the home screen and back, force-stopping the app in the middle of a workout and reopening it (sets, numbers and the running rest timer are restored), restarting the emulator in the middle of a workout (the workout is still there), status bar and navigation bar areas, the app with Wi-Fi and mobile data turned off (building workouts and exercise guides work; photos never downloaded show a placeholder).
+- **Cardio:** heart-rate fields, the five zones, the weekly target, the list of all seven sessions, plans with bike settings and body weight; the interval timer (start, pause, resume, skip, finish, keep going, save), going to the home screen and back, and force-stopping both a running and a paused session (the running one had moved on by the time that passed, the paused one had not); the saved session counted once after a relaunch.
 - **Languages:** English, French and Arabic, with every screen, the header and the tab bar laid out right to left in Arabic.
 - **Header and tab bar:** the language menu, the source link (opens the browser, and back returns to the app), all five tabs, the back button (returns to Train), gesture and three-button navigation.
 - **Screen sizes:** 411 dp wide, 320 dp wide, and the system font size at 1.5×.
 
 Not verifiable on the emulator, to check on a real phone:
 
-- **Rest-timer sound.** The emulator ran without audio. The chime is bundled in the APK and played through `expo-audio`; whether it is heard, and at what volume, needs a phone.
+- **Sounds of the rest timer and the cardio timer.** The emulator ran without audio. The chime is bundled in the APK and played through `expo-audio`; whether it is heard, and at what volume, needs a phone.
 - **Vibration.** Android's vibrator service recorded the app's vibrations (a short tick when a set is completed, a longer buzz when rest ends), but how they feel needs a phone.
 - **Screen staying on** during a long workout. The app sets Android's keep-screen-on flag while the workout player is open and clears it elsewhere (checked on the emulator), but the emulator never turned its screen off, even with a 15-second timeout, so the effect itself needs a phone.
 - **32-bit phones.** The `armeabi-v7a` code is in the APK but only `arm64-v8a` ran on the emulator.
@@ -173,7 +174,9 @@ Not verifiable on the emulator, to check on a real phone:
 - **Photos need a connection the first time.** The exercise library and instructions are in the app; the photos come from the free-exercise-db project online and are then cached by Android. Offline, a photo that was never shown displays a placeholder.
 - **Dark theme only.** The light theme is planned; the button in the header says so.
 - **A workout's title keeps the language it was started in** (for example "Push"), if you change the language mid-workout.
-- **Cardio, Splits, Log and Me are placeholders** for now; Me only has the language setting. See the [roadmap](../README.md#roadmap).
+- **Cardio cues need the app on screen.** The timer keeps the screen on and stays right in the background, but Android suspends the app there, so beeps and vibration for blocks that change while it is in the background or the screen is off may not play.
+- **Cardio has no live heart rate.** The app shows the target; compare it with your watch or the machine.
+- **Splits, Log and Me are placeholders** for now; Me only has the language setting. See the [roadmap](../README.md#roadmap).
 - **No iOS build was made or tested** in this phase.
 
 ## Troubleshooting

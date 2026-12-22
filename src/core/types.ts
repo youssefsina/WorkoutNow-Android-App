@@ -1,3 +1,5 @@
+import type { ZoneIndex } from "./cardio";
+import type { Machine, MachineProfile, Setting } from "./machines";
 import type { Goal } from "./training";
 
 export interface PlannedExercise {
@@ -29,6 +31,31 @@ export interface LoggedExercise {
   sets: LoggedSet[];
 }
 
+/** Stored as JSON with the session. The first three fields are the web app's; the rest are optional additions. */
+export interface LoggedCardio {
+  /** Protocol id (CARDIO_SESSIONS). */
+  sessionId: string;
+  /** Machine name in the language it was saved in; use `machine` to translate it. */
+  modality: string;
+  zoneMinutes: number[];
+  machine?: Machine;
+  startedAt?: string;
+  /** Time trained, without pauses and skipped blocks. */
+  durationSec?: number;
+  plannedSec?: number;
+  /** `partial`: ended early, or a work interval was skipped. */
+  status?: "completed" | "partial";
+  intervals?: { done: number; total: number };
+  targetZones?: ZoneIndex[];
+  /** Target range of the main block, when age or max heart rate was known. */
+  targetHr?: [number, number];
+  /** Machine settings shown for the main block, in the language it was saved in. */
+  settings?: Setting["values"];
+  /** Inputs of the calculations, to work the settings out again. */
+  profile?: MachineProfile;
+  kcal?: number;
+}
+
 export interface LoggedSession {
   id: string;
   kind: "strength" | "cardio";
@@ -38,7 +65,7 @@ export interface LoggedSession {
   exercises: LoggedExercise[];
   volumeKg: number;
   goal?: Goal;
-  cardio?: { sessionId: string; modality: string; zoneMinutes: number[] };
+  cardio?: LoggedCardio;
   synced?: boolean;
 }
 

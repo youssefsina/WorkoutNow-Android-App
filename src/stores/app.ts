@@ -3,7 +3,9 @@ import { create } from "zustand";
 import { DATASET, type Dataset } from "@/data/dataset";
 import { bootDatabase, repos, type Db } from "@/db";
 import { deviceLocale, isLocale, setActiveLocale, type Locale } from "@/i18n";
+import { useCardioStore } from "./cardio";
 import { useLogStore } from "./log";
+import { useProfileStore } from "./profile";
 import { useSessionStore } from "./session";
 import { useTrainStore } from "./train";
 
@@ -39,7 +41,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const locale = isLocale(saved) ? saved : deviceLocale();
       setActiveLocale(locale);
       await useLogStore.getState().hydrate();
-      await Promise.all([useTrainStore.getState().hydrate(), useSessionStore.getState().hydrate()]);
+      await Promise.all([useTrainStore.getState().hydrate(), useSessionStore.getState().hydrate(), useProfileStore.getState().hydrate(), useCardioStore.getState().hydrate()]);
       set({ status: "ready", locale, exerciseCount: await r.exercises.count() });
     } catch (e) {
       set({ status: "error", error: e instanceof Error ? e.message : String(e) });
