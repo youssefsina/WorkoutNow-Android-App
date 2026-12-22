@@ -25,7 +25,7 @@ How the app is built: data model, offline storage, the prepared sync design, sta
   - `expo-keep-awake`: stops the screen from locking during a workout.
 
   Icons are not a dependency: the icons used are Lucide's SVG paths (ISC licence), copied into `src/components/icons/data.ts`. Vibration uses React Native's built-in API (the `VIBRATE` permission is declared for Android).
-- `expo-font` loads the bundled typefaces (see [Typography](#typography)). `expo-symbols`, added in Phase 3 for the native tab icons, was removed in Phase 4 with the native tab bar. Phase 4 added no dependency.
+- `expo-font` loads the bundled typefaces (see [Typography](#typography)). `expo-symbols`, added in Phase 3 for the native tab icons, was removed in Phase 4 with the native tab bar. Phases 4 and 5 added no dependency.
 
 **Development:**
 - Tests: `jest`, `jest-expo`, `@testing-library/react-native`, `test-renderer`.
@@ -42,27 +42,31 @@ src/
 │   ├── _layout.tsx      Boot, splash, root stack, toast host; saves state when the app is backgrounded
 │   ├── (tabs)/          Tabs with the floating bar: index (Train), cardio, splits, log, me
 │   ├── session.tsx      Workout player (full-screen modal)
-│   └── exercise/[id].tsx  Exercise detail (modal)
+│   ├── exercise/[id].tsx  Exercise detail (modal)
+│   ├── cardio-plan/[id].tsx  A cardio session in full (modal)
+│   └── cardio-run.tsx   Cardio interval timer (full-screen modal)
 ├── features/            One folder per product area; each owns its screens and components
 │   ├── train/           TrainScreen, StepHeader, EquipmentStep, MuscleStep, WorkoutStep, body/ (BodyMap, paths)
 │   ├── session/         SessionScreen, RestTimer, FinishSheet, feedback (sound + vibration)
 │   ├── exercise/        ExerciseScreen
-│   └── cardio/  splits/  log/  me/
-├── components/          Shared UI: ui/ (Screen, Text, Button, IconButton, Chip, Progress, Ring, Card…),
-│                        shell/ (AppHeader, TabBar, Logo, metrics), icons/, LanguageOptions, ExerciseImage,
+│   ├── cardio/          CardioScreen, PlanScreen, RunScreen, useCues, parts
+│   └── splits/  log/  me/
+├── components/          Shared UI: ui/ (Screen, Text, Button, IconButton, Chip, Progress, Ring, Card, NumberField…),
+│                        shell/ (AppHeader, TabBar, Logo, metrics), icons/, LanguageOptions, ResumeCard, ExerciseImage,
 │                        Toast, BootError, PlaceholderHeader
 ├── core/                Platform-independent workout logic ported from the web app
 │                        (generator, training, cardio, machines, splits, profile, progress, dates, types),
-│                        plus catalog (counts, workout titles) and workoutSession (the player's pure model)
+│                        plus catalog (counts, workout titles), workoutSession and cardioRun (the pure models
+│                        of the player and the cardio timer) and settings (the shared profile)
 ├── data/                Bundled dataset: exercises.json, i18n/exercises.{fr,ar}.json, manifest.json
 ├── db/                  SQLite: driver interface, Expo driver, migrations, seeding, repositories/
 ├── sync/                Outbox-based sync engine, conflict resolution, transport contract
-├── stores/              Zustand stores (app, log, train, session) and persist (debounced saves to SQLite)
+├── stores/              Zustand stores (app, log, train, session, profile, cardio) and persist (debounced saves to SQLite)
 ├── i18n/                Translator, formatting, en/fr/ar dictionaries (shared with the web)
 ├── theme/               palette.json (single source of colours), tokens.ts, fonts.ts, ThemeProvider.tsx
 ├── config/              Public env config
 ├── lib/                 ids, clock, secureStorage
-├── hooks/               useT, useLocale (locale, RTL, localised exercise text, numbers), useNow, useKeyboardVisible
+├── hooks/               useT, useLocale (locale, RTL, localised exercise text, numbers), useNow, useKeyboardVisible, useTight
 ├── test/                Node SQLite driver and test helpers
 └── __tests__/           Unit and integration tests
 ```
@@ -101,11 +105,11 @@ Migrations live in `src/db/migrations.ts`. They are forward-only and tracked wit
 | `exercise_muscles` | Muscle and role (primary or secondary) per exercise, indexed for muscle lookups |
 | `exercise_translations` | French and Arabic names and instructions, keyed by exercise and locale |
 | `dataset_meta` | Checksum of the seeded dataset |
-| `sessions` | Logged workouts (strength or cardio), including cardio zone minutes |
+| `sessions` | Logged workouts (strength or cardio), with cardio details in `cardio_json` (see [Cardio](#cardio)) |
 | `session_exercises`, `session_sets` | The exercises and set-by-set reps and weights of each session |
 | `favorites` | Saved exercises (row id = exercise id) |
 | `weights` | Body weight, one row per day (row id = `YYYY-MM-DD`) |
-| `settings` | JSON key/value preferences (language, later profile and units) |
+| `settings` | JSON key/value preferences (language, unit, shared profile, work in progress) |
 | `sync_queue` | Persistent outbox of pending uploads |
 
 Indexes cover equipment, name, muscle and role, session date (partial, live rows only), exercise usage in sessions, and the queue's due time.
@@ -160,7 +164,22 @@ Zustand stores sit on top of the repositories:
 - `useTrainStore`: the three-step flow (step, equipment, muscles, goal, count, workout). Building, swapping and alternatives call the shared generator in `src/core`.
 - `useSessionStore`: the running workout, rest timer (stored as an end time, so it stays correct across restarts), unit and previous performance. Its edits are pure functions in `src/core/workoutSession.ts`. `finish()` saves through `useLogStore` and compares against history for personal records.
 
-The train and session state are saved to the `settings` table by `persistSlice` (`src/stores/persist.ts`): debounced while typing, immediately after important actions, and flushed when the app goes to the background. They are validated when read back, so a damaged value resets that state instead of crashing the app.
+- `useProfileStore`: the shared profile (goal, body stats, resting and maximum heart rate, fitness, VO₂max, machine, weekly cardio target). Cardio uses it now; Splits and Me are meant to use the same record. `sanitizeProfile` drops values outside their range, on every change and when read back. The kg/lb unit stays in `useSessionStore`.
+- `useCardioStore`: the running cardio session. Its rules are pure functions in `src/core/cardioRun.ts`.
+
+The train, session, profile and cardio state are saved to the `settings` table by `persistSlice` (`src/stores/persist.ts`): debounced while typing, immediately after important actions, and flushed when the app goes to the background. They are validated when read back, so a damaged value resets that state instead of crashing the app.
+
+### Cardio
+
+The heart-rate, protocol and machine calculations (`src/core/cardio.ts`, `machines.ts`) are the web app's, unchanged:
+
+- **Maximum heart rate:** the measured value if there is one, otherwise 208 − 0.7 × age (Tanaka et al., 2001).
+- **Zones:** 50–100% in five 10% bands, of heart-rate reserve when the resting rate is known (Karvonen), otherwise of the maximum.
+- **Machine settings:** the zone's oxygen cost from VO₂max, solved for speed, incline or watts with the ACSM equations. Rower stroke rates are published training bands. Without an age the settings assume 30, as on the web, and no personal heart-rate range is shown.
+
+**The timer never counts.** The stored session holds when it started, when it was paused, the total paused time and the time skipped in each block. `position(run, now)` derives the current block and the time left from those, so a backgrounded, killed or reopened app shows the right place without catching up, and pausing twice or skipping while paused can't move it. A session that runs out while the app is closed is dated to when it really ended. `useCues` plays a sound only for a change it saw happen, so returning to the app doesn't set off the missed ones.
+
+**Saving.** A session's id is created when it is prepared and becomes the id of its row in `sessions`, so saving again replaces the row instead of adding one; if the app is killed between saving and clearing, the next start finds the row and clears the leftover. No migration was needed: `cardio_json` keeps the web's three fields and gains optional ones (`LoggedCardio` in `src/core/types.ts`): machine, start time, trained and planned seconds, status (`completed` or `partial`), work intervals done and planned, target zones and heart rate, the machine settings shown, the inputs behind them, and calories. The Log can translate a record from its protocol and machine ids.
 
 ### Theme
 
@@ -215,7 +234,7 @@ App identity is set in `app.json`:
 
 ## Testing and verification
 
-117 tests in 15 suites, all in Node with the network disabled. `jest.setup.ts` replaces `fetch` with a function that fails the test if anything tries to go online.
+167 tests in 17 suites, all in Node with the network disabled. `jest.setup.ts` replaces `fetch` with a function that fails the test if anything tries to go online.
 
 | Suite | Covers |
 | --- | --- |
@@ -228,12 +247,15 @@ App identity is set in `app.json`:
 | `core` | Ported logic: prescriptions, generator constraints and swaps, cardio zones and sessions, e1RM and bests, targets and BMI, splits, i18n coverage and locale choice |
 | `platform` | Env gating, UUIDs and day ids, chunked SecureStore storage |
 | `stores` | Boot to ready, boot failure, language persistence, write-through log actions |
-| `screens` | Placeholder screens render; language switching, and Arabic text aligned by layout direction rather than `textAlign`; boot error retry |
+| `screens` | Tab screens render; language switching, and Arabic text aligned by layout direction rather than `textAlign`; boot error retry |
 | `hermes` | Plural rules match `Intl.PluralRules` for English, French and Arabic; the translations work with `Intl.PluralRules` and `Intl.ListFormat` removed, as on Android's Hermes engine |
 | `workoutSession` | Catalog counts match the generator; workout titles; the player model: set pre-fill (also while typing one keystroke at a time), target reps, add/remove sets, navigation, volume, finishing in kg and lb, validation |
 | `phase2Stores` | Train store (errors, generation, goal and count rebuilds, swap, alternatives, replace, reorder, remove); session store (rest timer, auto-advance, finish to SQLite and the sync queue with records, pounds, discard); **an unfinished workout and the Train flow restored after the app is killed** (real database file); damaged saved state ignored |
 | `designSystem` | Dark and light define the same tokens; no colour literals in components; a font file for every weight used, and a system-font fallback; typefaces per language; the header's language menu, source link (and its failure) and theme message; the tab bar's active tab, navigation and Arabic order |
 | `phase2Screens` | The whole Train flow by taps, in English and Arabic; resume and replace prompts; exercise detail in French with instructions, favourite and swapping in an alternative; unknown exercise; the player: previous values, inputs, pre-fill, ticking, volume, rest timer, sets, navigation, units, finish with records, empty and discard; rest countdown beeps and the end signal, and no beep for a rest that ended in the background |
+
+| `cardioCore` | Maximum heart rate, zone boundaries with and without a resting rate, unusable values; profile validation; the structure and duration of all seven protocols; machine settings checked against the ACSM equations, limits and missing inputs; the timer: start, pause, resume, skip, finish, keep going, clock changes, end dates, damaged state; weekly totals |
+| `cardioScreens` | On a real database: **a running and a paused session restored after the app is killed**, leftovers cleared, one record however often it is saved, a failed save kept, strength workouts untouched; the Cardio tab, plan and timer by taps, sounds and screen lock, pounds, Arabic |
 
 ### Phase 1 results (20 Dec 2026)
 
@@ -302,11 +324,25 @@ Found on the emulator and fixed in Phase 4:
 - On a 320 dp screen the "Previous" column disappeared and long French labels were cut.
 - Changing step kept the previous step's scroll position.
 
+### Phase 5 results (22 Dec 2026)
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Pass, 0 errors (strict) |
+| `npm run lint` | Pass, 0 errors, 0 warnings |
+| `npm test` | Pass, 167 of 167 tests in 17 suites |
+| `npx expo-doctor` | Pass, 20 of 20 checks |
+| `npm run data:manifest -- --check` | Pass |
+| `npm run build:apk` | Pass from a clean prebuild: `build/workoutnow-0.1.0.apk`, 57 MB (56,913,588 bytes), `arm64-v8a` and `armeabi-v7a` |
+| Emulator, Android 17 | The Cardio flow in English, French and Arabic, at 411 dp and at 320 dp with 1.5× text; see [ANDROID.md](ANDROID.md#tested-environment) |
+
+Found on the emulator and fixed in Phase 5: zone names and labels broke mid-word at 320 dp with large text (such rows now stack), and "4 × 4 min" was out of order in the Arabic block table.
+
 ### Pending manual verification
 
-The Phase 3 and Phase 4 release APKs were tested by hand on an Android 17 emulator; [docs/ANDROID.md](ANDROID.md#tested-environment) lists what was covered. These still need a physical device:
+The Phase 3, 4 and 5 release APKs were tested by hand on an Android 17 emulator; [docs/ANDROID.md](ANDROID.md#tested-environment) lists what was covered. These still need a physical device:
 
-- [ ] Rest-timer sound (the emulator had no audio), with music playing, and with the ringer silenced on iOS, where the beeps are muted by design.
+- [ ] Rest-timer and cardio-timer sound (the emulator had no audio), with music playing, and with the ringer silenced on iOS, where the beeps are muted by design.
 - [ ] How the vibrations feel (Android recorded them on the emulator).
 - [ ] The screen staying on during a long workout.
 - [ ] A 32-bit (`armeabi-v7a`) phone; phones with a camera cutout.

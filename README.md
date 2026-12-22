@@ -13,7 +13,7 @@
   <img alt="Android and iOS" src="https://img.shields.io/badge/Android_·_iOS-Expo_SDK_58-0A0A0B?style=flat-square" />
   <img alt="Works offline" src="https://img.shields.io/badge/works-offline-d6fb4b?style=flat-square" />
   <img alt="English, French, Arabic" src="https://img.shields.io/badge/EN_·_FR_·_AR-0A0A0B?style=flat-square" />
-  <img alt="Tests 117 passing" src="https://img.shields.io/badge/tests-117_passing-d6fb4b?style=flat-square" />
+  <img alt="Tests 167 passing" src="https://img.shields.io/badge/tests-167_passing-d6fb4b?style=flat-square" />
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0A0A0B?style=flat-square" />
 </p>
 
@@ -28,11 +28,11 @@
 
 ---
 
-WorkoutNow is a strength-training companion. Tell it what equipment you have and which muscles you want to train, and it builds a complete workout from a library of **654 exercises**, with sets, reps and rest set for your goal. Then it coaches you through the session set by set, with a rest timer and your numbers from last time.
+WorkoutNow is a strength and cardio companion. Tell it what equipment you have and which muscles you want to train, and it builds a complete workout from a library of **654 exercises**, with sets, reps and rest set for your goal. Then it coaches you through the session set by set, with a rest timer and your numbers from last time.
 
 It is the native mobile version of the [WorkoutNow web app](https://workoutnow.vercel.app) ([source](https://github.com/youssefsina/WorkoutNow)), with the same workout logic, exercise library and translations. Everything runs and is stored **on your phone**, so it works in a basement gym with no signal.
 
-> **Status: in active development.** Training is complete: the three-step workout builder and the workout player work end to end, and the Android release build has been tested on the Android emulator. Cardio, Splits, Log history and the profile tab are next (see the [roadmap](#roadmap)). There is no Play Store release yet: you can [build and install the APK](#install-the-apk) or run it with Expo Go.
+> **Status: in active development.** Training and cardio are complete: the three-step workout builder, the workout player, heart-rate zones and the interval timer work end to end, and the Android release build has been tested on the Android emulator. Splits, Log history and the profile tab are next (see the [roadmap](#roadmap)). There is no Play Store release yet: you can [build and install the APK](#install-the-apk) or run it with Expo Go.
 
 ## Screenshots
 
@@ -42,9 +42,12 @@ It is the native mobile version of the [WorkoutNow web app](https://workoutnow.v
   <img src="docs/screenshots/3-workout.png" width="19%" alt="Step 3: the generated workout, ready to customise" />
   <img src="docs/screenshots/4-player.png" width="19%" alt="The workout player with a completed set and the rest timer" />
   <img src="docs/screenshots/5-player-arabic.png" width="19%" alt="The workout player in Arabic, laid out right to left" />
+  <br />
+  <img src="docs/screenshots/6-cardio.png" width="19%" alt="The Cardio tab: estimated maximum heart rate and this week's minutes" />
+  <img src="docs/screenshots/7-cardio-timer.png" width="19%" alt="The cardio interval timer in a Norwegian 4×4 session" />
 </p>
 
-<p align="center"><sub>Equipment · Muscles · Your workout · The workout player · The same player in Arabic. Release build on Android 17.</sub></p>
+<p align="center"><sub>Equipment · Muscles · Your workout · The workout player · The same player in Arabic · Cardio · The interval timer. Release build on Android 17.</sub></p>
 
 ## How it works
 
@@ -71,6 +74,14 @@ It is the native mobile version of the [WorkoutNow web app](https://workoutnow.v
 - **Kilograms or pounds**, switchable at any time.
 - **The screen stays on** while you train.
 - **Personal records:** when you finish, the session is saved and any new bests are highlighted.
+
+### Cardio by heart rate
+
+- **Your five zones** from your age, or from a maximum you measured. Add your resting heart rate and they switch to the heart-rate reserve (Karvonen) method.
+- **Seven sessions:** Zone 2, Norwegian 4×4, threshold, tempo, sprint intervals, 20/10 and recovery, each with its published source where there is one.
+- **Settings for your machine**, block by block: treadmill speed and incline, bike watts, rower stroke rate and damper. They come from the ACSM metabolic equations and your fitness level, VO₂max and weight.
+- **A full-screen interval timer** with the countdown, target heart rate, what comes next, beeps and vibration. Leave it, lock the phone or force-stop the app: it reopens at the right second.
+- **A weekly target** based on the WHO guidelines, which you can change.
 
 ### Built to be reliable
 
@@ -124,7 +135,8 @@ The first launch takes a moment while the exercise library is installed on the p
 - [x] **Train:** the three-step builder, customisation, exercise guides and the workout player.
 - [x] **Android build:** a release APK built locally without an Expo account, EAS build profiles, minimal permissions, tested on the Android emulator.
 - [x] **Design:** the web app's look on Android: its typefaces, blue ambient glow, header and floating tab bar, mirrored in Arabic.
-- [ ] **Cardio, Splits and Log:** heart-rate zone sessions with treadmill, bike and rower settings; weekly training splits; workout history and personal bests.
+- [x] **Cardio:** heart-rate zones, seven sessions with machine settings, the interval timer, weekly minutes.
+- [ ] **Splits and Log:** weekly training splits; workout history and personal bests.
 - [ ] **Me:** goal, profile, daily targets, body-weight chart, PDF reports, light theme.
 - [ ] **Accounts (optional):** sign in to back up and sync across devices. The app will always work without an account.
 - [ ] **Release:** Play Store build.
@@ -165,7 +177,7 @@ There are no custom native modules: everything runs in Expo Go.
 
 ```
 src/
-├── app/         Routes: tabs, the workout player and exercise detail
+├── app/         Routes: tabs, the workout player, exercise detail, cardio plan and timer
 ├── features/    Screens by area: train, session, exercise, cardio, splits, log, me
 ├── components/  Shared UI kit, icons, exercise images
 ├── core/        Workout logic shared with the web app: generator, prescriptions, records
@@ -182,13 +194,14 @@ The full technical write-up is in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ### Quality
 
-Every change is checked with a strict typecheck, lint with zero warnings, **117 automated tests** and Expo Doctor. The tests run against a real SQLite engine with the network disabled. They cover:
+Every change is checked with a strict typecheck, lint with zero warnings, **167 automated tests** and Expo Doctor. The tests run against a real SQLite engine with the network disabled. They cover:
 
 - migrations and seeding;
 - sync conflict rules;
 - the workout generator;
 - surviving an app kill mid-workout;
 - the design system: fonts, theme tokens, the header and the tab bar, mirrored in Arabic;
+- heart-rate zones, every cardio protocol, the machine equations, and the interval timer through pauses and restarts;
 - tap-through tests of the Train flow, the exercise guide and the workout player, including French and Arabic;
 - the translations working without the `Intl` features that Android's JavaScript engine lacks.
 

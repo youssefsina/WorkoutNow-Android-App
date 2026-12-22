@@ -1,14 +1,13 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo } from "react";
-import { Alert, BackHandler, Pressable, useWindowDimensions, View } from "react-native";
-import { Icon } from "@/components/icons/Icon";
+import { Alert, BackHandler, useWindowDimensions, View } from "react-native";
+import { ResumeCard } from "@/components/ResumeCard";
 import { Button, IconButton } from "@/components/ui/Button";
 import { Screen } from "@/components/ui/Screen";
 import { Text } from "@/components/ui/Text";
 import { catalogCounts, exerciseCount, workoutTitle } from "@/core/catalog";
 import { EQUIPMENT, muscleLabel } from "@/core/muscles";
 import { estimateMinutes } from "@/core/training";
-import { useIsRTL } from "@/hooks/useLocale";
 import { useT } from "@/hooks/useT";
 import { fmtList } from "@/i18n";
 import { useSessionStore } from "@/stores/session";
@@ -23,6 +22,7 @@ import { WorkoutStep } from "./WorkoutStep";
 export function TrainScreen() {
   const t = useT();
   const step = useTrainStore((s) => s.step);
+  const active = useSessionStore((s) => s.active);
   const equipment = useTrainStore((s) => s.equipment);
   const setStep = useTrainStore((s) => s.setStep);
   const counts = useMemo(() => catalogCounts(equipment), [equipment]);
@@ -48,7 +48,7 @@ export function TrainScreen() {
 
   return (
     <Screen tab page={step} testID="screen-train" footer={<TrainFooter />}>
-      <ResumeCard />
+      {active ? <ResumeCard label={t("train.inProgress", { title: active.title })} onPress={() => router.push("/session")} testID="resume-card" /> : null}
       <View className="gap-6 pb-2 pt-2">
         <Tagline />
         <Steps />
@@ -86,30 +86,6 @@ function Tagline() {
         {t("train.pill")}
       </Text>
     </View>
-  );
-}
-
-function ResumeCard() {
-  const t = useT();
-  const active = useSessionStore((s) => s.active);
-  const rtl = useIsRTL();
-  if (!active) return null;
-  return (
-    <Pressable
-      onPress={() => router.push("/session")}
-      accessibilityRole="button"
-      testID="resume-card"
-      className="min-h-[48px] flex-row items-center gap-3 rounded-2xl bg-accent px-4 py-3 active:opacity-90"
-    >
-      <View className="h-2.5 w-2.5 rounded-full bg-on-accent" />
-      <Text variant="label" className="flex-1 text-on-accent" numberOfLines={1}>
-        {t("train.inProgress", { title: active.title })}
-      </Text>
-      <Text weight="600" variant="label" className="text-on-accent">
-        {t("train.resume")}
-      </Text>
-      <Icon name="arrowRight" size={15} color="onAccent" flip={rtl} />
-    </Pressable>
   );
 }
 
